@@ -115,6 +115,17 @@ mark { background: var(--pending-soft); color: inherit; border-radius: 3px; padd
 .aboutbox[open] summary h2::after { content: " ▴"; }
 .aboutin { display: grid; gap: 12px; }
 .aboutin .card { border: 0; padding: 12px 0 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
+.plist .btn { white-space: nowrap; flex: none; }
+.ckrow { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.issue { color: var(--bad); }
+.issueform { display: grid; gap: 6px; width: 100%; }
+.issueform[hidden] { display: none; }
+.issueform textarea { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); font: inherit; }
+.unsure { justify-self: start; border: 1px dashed var(--line); background: transparent; color: var(--muted); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.unsure.on, .unsure[aria-pressed="true"] { border-style: solid; border-color: var(--pending); background: var(--pending-soft); color: var(--fg); }
+.sprint { border-top: 4px solid var(--bad); }
+.cram li { margin-bottom: 6px; }
+@media print { header.top, .noprint { display: none !important; } .card { border: 0; } }
 .passbox { margin: 0; padding: 10px 12px; border-radius: 10px; font-size: 14px; color: var(--fg); }
 .passbox.pass { background: var(--good-soft); }
 .passbox.fail { background: var(--bad-soft); }
@@ -6546,7 +6557,7 @@ const SECTIONS = [["core", "核心觀念"], ["exam", "常考重點"], ["confuse"
 
 // ============ 保存：登入 claude.ai 時存到個人帳號；否則存在本瀏覽器 ============
 const LS_KEY = "four-subject-review-v1";
-const empty = () => ({ v: 1, saved: {}, wrong: {}, review: {}, done: {}, att: {}, exams: [], daily: {}, updatedAt: 0 });
+const empty = () => ({ v: 1, saved: {}, wrong: {}, review: {}, checks: {}, issues: {}, done: {}, att: {}, exams: [], daily: {}, updatedAt: 0 });
 let state = empty();
 const cloud = { ref: null, status: "local" };
 let saveTimer = null, saving = false, again = false;
@@ -6629,19 +6640,32 @@ function showSync() { document.querySelectorAll("[data-sync]").forEach((el) => (
 const $app = document.getElementById("app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const KEYS = ["A", "B", "C", "D"];
-let ui = { tab: "points", flipped: {}, answers: {}, perm: {} };
+let ui = { tab: "points", flipped: {}, answers: {}, perm: {}, unsure: {} };
 
-function srcHtml(p) {
+function fmtYMD(t) { const d = new Date(t); const p2 = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}/${p2(d.getMonth() + 1)}/${p2(d.getDate())}`; }
+function checkOf(id, p) { const c = (state.checks || {})[id]; return c ? fmtYMD(c.at) : (p.checked || ""); }
+function srcHtml(p, id) {
   if (!p.reg) return "";
   const links = p.reg.map((k) => `<a href="${SRC[k].url}" target="_blank" rel="noopener">${esc(SRC[k].name)}</a>`).join("・");
-  return `<div class="src">${p.checked ? `<span class="chip self">已核對 ${esc(p.checked)}</span>` : `<span class="chip pending">待核對</span>`}<span>來源：${links}</span><span>核對日期：${p.checked ? esc(p.checked) : "—"}</span></div>`;
+  const ck = id ? checkOf(id, p) : (p.checked || "");
+  const iss = id ? (state.issues || {})[id] : null;
+  return `<div class="src">${ck ? `<span class="chip pass">✓ 已核對</span>` : `<span class="chip pending">待核對</span>`}<span>來源：${links}</span><span>核對日期：${ck ? esc(ck) : "—"}</span>
+    ${id ? `<span class="ckrow">${ck ? `<button class="btn sm" data-act="chkunset" data-id="${id}">取消已核對</button>` : `<button class="btn sm" data-act="chkset" data-id="${id}" title="看過官方條文、確認內容正確後按這裡">我已核對</button>`}
+      ${iss ? `<button class="btn sm" data-act="issuedel" data-id="${id}">刪除回報</button>` : `<button class="btn sm" data-act="issueopen" data-id="${id}">回報有誤</button>`}</span>
+    ${iss ? `<span class="issue">⚠ 已回報：${esc(iss.text)}（${fmtYMD(iss.at)}）</span>` : ""}
+    <span class="issueform" data-for="${id}" hidden><textarea rows="2" maxlength="300" placeholder="哪裡有誤？例如：條文已修正為…、數字應為…"></textarea><button class="btn sm primary" data-act="issuesave" data-id="${id}">送出回報</button></span>` : ""}</div>`;
 }
+function rerenderPoint(id) {
+  const [cid, sec, i] = id.split(":"); const ch = CHAPTERS.get(cid); if (!ch || !ch[sec] || !ch[sec][i]) return;
+  document.querySelectorAll(`.point[data-pid="${id}"]`).forEach((el) => { const t = document.createElement("div"); t.innerHTML = pointHtml(ch, sec, Number(i), ch[sec][i]); el.replaceWith(t.firstElementChild); });
+}
+function regPoints() { const out = []; CHAPTERS.forEach((c) => SECTIONS.forEach(([k]) => c[k].forEach((p, i) => { if (p.reg && p.reg.length) out.push({ id: `${c.id}:${k}:${i}`, c, sec: k, p }); }))); return out; }
 function pointHtml(ch, sec, i, p) {
   const id = `${ch.id}:${sec}:${i}`;
   const on = !!state.saved[id];
-  return `<div class="point"><p class="txt">${esc(p.t)}</p>
+  return `<div class="point" data-pid="${id}"><p class="txt">${esc(p.t)}</p>
     <button class="star" data-act="save" data-id="${id}" aria-pressed="${on}" aria-label="${on ? "取消收藏" : "加入收藏"}" title="${on ? "取消收藏" : "加入收藏"}">${on ? "★" : "☆"}</button>
-    ${srcHtml(p)}</div>`;
+    ${srcHtml(p, id)}</div>`;
 }
 
 // ============ 進度 ============
@@ -6678,11 +6702,11 @@ function render() {
   clearInterval(examTick); examTick = null;
   clearInterval(planTick); planTick = null;
   const h = (location.hash || "#plan").slice(1) || "plan";
-  const base = h.startsWith("ch-") || h.startsWith("search") ? "home" : h === "exam" ? "practice" : h === "about" ? "stats" : h;
+  const base = h.startsWith("ch-") || h.startsWith("search") ? "home" : h === "exam" ? "practice" : h === "about" ? "stats" : h === "cram" ? "plan" : h;
   document.querySelectorAll("#tabs a").forEach((a) => a.setAttribute("aria-current", a.getAttribute("href") === "#" + base ? "page" : "false"));
   if (h.startsWith("ch-")) return viewChapter(h.slice(3));
   if (h.startsWith("search")) { const m = h.match(/[?&]q=([^&]*)/); let q = ""; try { q = m ? decodeURIComponent(m[1]) : ""; } catch (e) { q = ""; } return viewSearch(q); }
-  ({ plan: viewPlan, home: viewHome, practice: viewPractice, exam: viewExam, saved: viewSaved, wrong: viewWrong, stats: viewStats, about: viewAboutRedirect }[h] || viewHome)();
+  ({ plan: viewPlan, cram: viewCram, home: viewHome, practice: viewPractice, exam: viewExam, saved: viewSaved, wrong: viewWrong, stats: viewStats, about: viewAboutRedirect }[h] || viewHome)();
   startPlanTick();
 }
 
@@ -6811,6 +6835,7 @@ function quizHtml(ch, q, i) {
   return `<div class="sec" style="gap:10px">
     <div class="row"><span class="chip self">自編練習題</span><span class="small muted">第 ${i + 1} 題</span></div>
     <p style="font-weight:500">${esc(q.q)}</p>
+    ${!done ? `<button class="unsure ${ui.unsure[key] ? "on" : ""}" data-act="unsure" data-k="${key}" aria-pressed="${!!ui.unsure[key]}">🤔 不確定（猜的）</button>` : (ui.unsure[key] && chosen === q.a ? `<p class="small muted" style="margin:0">已標記不確定：雖然答對，仍會排入間隔複習。</p>` : "")}
     <div class="opts">${opts}</div>
     ${done ? `<div class="explain"><p class="verdict ${chosen === q.a ? "ok" : "no"}">${chosen === q.a ? "答對了" : "答錯了"}　答案：(${KEYS[ansPos]}) ${esc(q.o[q.a])}</p><p>${esc(q.e)}</p></div>` : ""}
   </div>`;
@@ -6844,7 +6869,7 @@ function viewWrong() {
       const [cid, i] = key.split(":"); const ch = CHAPTERS.get(cid); if (!ch) return "";
       const q = ch.quiz[i]; const w = state.wrong[key];
       return `<section class="card" style="--subj:${ch.subject.color}">
-        <p class="small"><a href="#ch-${ch.id}">${ch.subject.name}・${esc(ch.title)}</a>　${wrongStatus(w)}　<span class="muted">上次答錯選「${esc(q.o[w.chosen])}」</span></p>
+        <p class="small"><a href="#ch-${ch.id}">${ch.subject.name}・${esc(ch.title)}</a>　${wrongStatus(w)}　<span class="muted">${w.guess && !w.n ? "上次不確定（猜對）" : `上次答錯選「${esc(q.o[w.chosen])}」`}</span></p>
         ${ctxFor(ch, q)}${quizHtml(ch, q, Number(i))}
       </section>`;
     }).join("") : `<div class="card empty">目前沒有答錯的題目。</div>`}
@@ -6853,7 +6878,7 @@ function viewWrong() {
 }
 
 function aboutHtml() {
-  const pending = [...CHAPTERS.values()].reduce((n, c) => n + SECTIONS.reduce((m, [k]) => m + c[k].filter((p) => p.reg && !p.checked).length, 0), 0);
+  const pending = regPoints().filter((x) => !checkOf(x.id, x.p)).length;
   return `
     <section class="card">
       <h2>怎麼用</h2>
@@ -6865,6 +6890,9 @@ function aboutHtml() {
         <li>「練習」頁可選科目與題數，跨章節隨機出題；也可以「只練錯題」或「計算題專區」（集中練習會計學、貨幣銀行學的計算題）。</li>
         <li><b>錯題間隔複習</b>：答錯當天就可練；答對 1 次後隔天到期，到期再答對 1 次（連續 2 次）才從錯題清單移除；之後第 3 天、第 7 天各再出現一次確認。到期的題目會出現在「今天到期的複習」。</li>
         <li>「模擬測驗」：可選 FIT 考科 I（會計學＋貨幣銀行學）、考科 II（票據法＋銀行法）或單一科目，自選題數與時間；交卷後顯示成績、各科與各章正確率、解析。</li>
+        <li><b>法規核對</b>：法規重點下方可按「我已核對」記錄核對日期，或「回報有誤」寫下說明；「統計」頁顯示核對進度與回報清單。</li>
+        <li><b>不確定標記</b>：作答前可按「🤔 不確定（猜的）」，即使答對也會排入間隔複習（隔天到期確認）。</li>
+        <li><b>考前衝刺</b>：距離最近一場考試 7 天內，「倒數」頁自動出現衝刺建議（到期錯題、最弱章節、考前重點、速讀清單）；考前一天提醒只看速讀清單。</li>
         <li><b>搜尋</b>：「科目」頁上方輸入關鍵字，可同時搜尋所有章節的重點、記憶卡與題目。</li>
         <li><b>考試倒數與複習提醒</b>：第一頁「倒數」可輸入考試日期與時間（可新增多天），顯示倒數（天、小時、分），並依尚未答對的題數與剩餘天數算出每日建議題數；可下載行事曆檔，加入手機行事曆後會在考前每天提醒複習，並在考前一天與考前 2 小時提醒。</li>
         <li><b>備份學習紀錄</b>：「統計」頁下方可匯出學習紀錄備份檔，換手機或清除瀏覽器資料後再匯入還原。</li>
@@ -7056,6 +7084,7 @@ function viewSession() {
       <div class="row small"><span class="chip self">自編練習題</span><a href="#ch-${ch.id}" style="color:${ch.subject.color}">${ch.subject.name}・${esc(ch.title)}</a>
         ${s.mode !== "random" && w ? wrongStatus(w) : ""}</div>
       ${ctxFor(ch, q)}<p style="font-weight:500">${esc(q.q)}</p>
+      ${!done ? `<button class="unsure ${ui.unsure[key] ? "on" : ""}" data-act="unsure" data-k="${key}" aria-pressed="${!!ui.unsure[key]}">🤔 不確定（猜的）</button>` : (ui.unsure[key] && chosen === q.a ? `<p class="small muted" style="margin:0">已標記不確定：雖然答對，仍會排入間隔複習。</p>` : "")}
       <div class="opts">${opts}</div>
       ${done ? `<div class="explain"><p class="verdict ${chosen === q.a ? "ok" : "no"}">${chosen === q.a ? "答對了" : "答錯了"}　答案：(${KEYS[ansPos]}) ${esc(q.o[q.a])}</p><p>${esc(q.e)}</p>
         ${chosen === q.a && s.mode !== "random" ? `<p class="small muted">已從錯題清單移除。</p>` : ""}${chosen !== q.a ? `<p class="small muted">已加入錯題清單。</p>` : ""}</div>` : ""}
@@ -7120,10 +7149,11 @@ function ctxFor(ch, q) {
 }
 function wrongStatus(w) {
   const now = Date.now();
+  if (!w.streak && w.guess) return (w.due || 0) <= now ? `<span class="chip pending">猜對・今天到期確認</span>` : `<span class="chip pending">猜對・${fmtMD(w.due)} 到期確認</span>`;
   if (!w.streak) return `<span class="chip">答錯 ${w.n} 次</span>`;
   return (w.due || 0) <= now ? `<span class="chip pass">已答對 1 次・今天到期，再答對 1 次即熟悉</span>` : `<span class="chip">已答對 1 次・${fmtMD(w.due)} 到期再練</span>`;
 }
-function recordAnswer(key, i) {
+function recordAnswer(key, i, guess) {
   const q = qOf(key).q;
   state.att = state.att || {};
   state.att[key] = i === q.a ? 1 : 0;
@@ -7134,6 +7164,11 @@ function recordAnswer(key, i) {
   const days = Object.keys(state.daily).sort();
   if (days.length > 90) days.slice(0, days.length - 90).forEach((k) => delete state.daily[k]);
   const now = Date.now(), today0 = dayStart(now);
+  if (i === q.a && guess) {
+    if (!state.wrong[key]) state.wrong[key] = { n: 0, chosen: i, last: now, streak: 0, due: today0 + DAY_MS, guess: true };
+    if (state.review) delete state.review[key];
+    return;
+  }
   if (i === q.a) {
     const w = state.wrong[key];
     if (w) {
@@ -7147,7 +7182,7 @@ function recordAnswer(key, i) {
       if (r.stage >= 2) delete state.review[key]; else { r.stage = 2; r.due = today0 + 7 * DAY_MS; }
     }
   } else {
-    const w = state.wrong[key]; state.wrong[key] = { n: (w ? w.n : 0) + 1, chosen: i, last: now, streak: 0, due: 0 };
+    const w = state.wrong[key]; state.wrong[key] = { n: (w ? w.n : 0) + 1, chosen: i, last: now, streak: 0, due: 0, guess: false };
     if (state.review) delete state.review[key];
   }
 }
@@ -7201,7 +7236,7 @@ function submitExam(auto) {
     const c = x.answers[k];
     if (c === undefined) return; // 未作答：計為答錯，但不加入錯題清單
     if (c === qOf(k).q.a) right++;
-    recordAnswer(k, c);
+    recordAnswer(k, c, !!(x.unsure && x.unsure[k]));
   });
   x.done = true; x.auto = !!auto; x.submittedAt = Date.now();
   x.used = Math.round((Math.min(x.submittedAt, x.deadline || x.submittedAt) - x.startedAt) / 1000);
@@ -7233,6 +7268,7 @@ function viewExam() {
     <section class="card" style="--subj:${ch.subject.color}">
       <div class="row small"><span class="chip self">自編練習題</span><span class="muted">第 ${ch.no} 章・${esc(ch.title)}</span></div>
       ${ctxFor(ch, q)}<p style="font-weight:500">${esc(q.q)}</p>
+      <button class="unsure ${x.unsure && x.unsure[key] ? "on" : ""}" data-act="exunsure" aria-pressed="${!!(x.unsure && x.unsure[key])}">🤔 不確定（猜的）</button>
       <div class="opts">${perm.map((k, pos) => `<button class="opt ${chosen === k ? "pick" : ""}" data-act="expick" data-i="${k}" aria-pressed="${chosen === k}"><b>(${KEYS[pos]})</b><span>${esc(q.o[k])}</span></button>`).join("")}</div>
       <p class="small muted">交卷前可以更改答案；作答中不顯示對錯。</p>
     </section>
@@ -7440,6 +7476,46 @@ function viewSearch(q) {
   window.scrollTo(0, 0);
   const inp = document.getElementById("q-search"); if (inp && !terms.length) inp.focus();
 }
+function weakChapters(n) {
+  return [...CHAPTERS.values()].filter((c) => c.subject.key !== "pre").map((c) => ({ c, p: chapterProgress(c) })).filter((x) => x.p.done >= 3)
+    .map((x) => ({ ...x, rate: x.p.ok / x.p.done })).sort((a, b) => a.rate - b.rate || b.p.done - a.p.done).slice(0, n);
+}
+function sprintHtml() {
+  const pl = getPlan(); if (!pl) return "";
+  const i = pl.sessions.findIndex((x) => leftOf(x)); if (i < 0) return "";
+  const nx = pl.sessions[i]; const days = calDaysTo(nx);
+  if (days > 7) return `<p class="small muted">距離考試 7 天內，這裡會自動出現「考前衝刺」：最弱章節、到期錯題、考前重點與速讀清單。<a href="#cram">先看速讀清單</a></p>`;
+  const weak = weakChapters(5); const dn = dueKeys(null).length;
+  const last = days <= 1;
+  return `<section class="card sprint" aria-labelledby="sp-h">
+    <h2 id="sp-h">${days === 0 ? "考試當天" : last ? "考前一天" : "考前衝刺"}・剩 ${days} 天</h2>
+    ${last ? `<p class="remind todo">${days === 0 ? "今天就考試了！" : "明天就考試了！"}建議只看速讀清單、複習錯題，不再做新的大量練習，早點休息。</p>` : `<p class="small muted" style="margin:0">最後一週建議依序：① 到期錯題 → ② 最弱的章節 → ③ 考前重點 → ④ 速讀清單。</p>`}
+    <div class="row">
+      ${last ? `<a class="btn primary" href="#cram">開始速讀清單</a>` : ""}
+      ${dn ? `<button class="btn ${last ? "" : "primary"}" data-act="startdue">① 到期錯題（${dn} 題）</button>` : `<span class="small muted">① 目前沒有到期錯題</span>`}
+      <button class="btn" data-act="gopre">③ 考前重點</button>
+      ${last ? "" : `<a class="btn" href="#cram">④ 速讀清單</a>`}
+    </div>
+    <h3 style="margin:6px 0 0;font-size:15px">② 最弱的章節</h3>
+    ${weak.length ? `<ul class="plist">${weak.map((x) => `<li><span><a href="#ch-${x.c.id}">${x.c.subject.name}・第 ${x.c.no} 章 ${esc(x.c.title)}</a></span><span class="small">正確率 ${Math.round(x.rate * 100)}%</span></li>`).join("")}</ul>` : `<p class="small muted" style="margin:0">練習紀錄還不夠（每章至少作答 3 題才會列入），先用「練習」頁跨章節隨機練習找出弱點。</p>`}
+  </section>`;
+}
+function viewCram() {
+  const pre = SUBJECTS.find((x) => x.key === "pre");
+  $app.innerHTML = `
+    <p class="crumb noprint"><a href="#plan">倒數</a> › 速讀清單</p>
+    <h1>考前速讀清單</h1>
+    <p class="muted small">整理自「考前重點」各章的常考重點與容易混淆之處，適合考前一天快速瀏覽。法規數字標示「待核對」者，請以官方條文為準。</p>
+    <div class="row noprint"><button class="btn sm" data-act="print">列印／存成 PDF</button><button class="btn sm" data-act="gopre">看完整考前重點</button></div>
+    ${pre.chapters.map((c) => `<section class="card cram" style="--subj:${pre.color}">
+      <h2>${esc(c.title)}</h2>
+      <h3 style="margin:0;font-size:15px">常考重點</h3>
+      <ul>${c.exam.map((x) => `<li>${esc(x.t)}</li>`).join("")}</ul>
+      <h3 style="margin:0;font-size:15px">容易混淆</h3>
+      <ul>${c.confuse.map((x) => `<li>${esc(x.t)}</li>`).join("")}</ul>
+    </section>`).join("")}`;
+  window.scrollTo(0, 0);
+}
 function viewPlan() {
   $app.innerHTML = `
     <section style="display:grid;gap:6px">
@@ -7447,6 +7523,7 @@ function viewPlan() {
       <p class="muted">設定考試日期與時間，掌握剩餘天數與每天該複習的題數。</p>
     </section>
     ${planHtml()}
+    ${sprintHtml()}
     <div class="row"><a class="btn" href="#home">到科目列表讀重點</a><a class="btn" href="#practice">到練習頁出題</a></div>
     <p class="syncnote" data-sync>${syncText()}</p>`;
   window.scrollTo(0, 0);
@@ -7612,6 +7689,14 @@ function viewStats() {
           </div>`).join("")}
         </div>` : `<div class="empty">還沒有模擬測驗紀錄。<a href="#practice">到「練習」頁開始整科模擬測驗</a>。</div>`}
     </section>
+    ${(() => { const rp = regPoints(); const ck = rp.filter((x) => checkOf(x.id, x.p)).length; const iss = Object.entries(state.issues || {}).map(([id, v]) => ({ id, v, x: rp.find((r) => r.id === id) })).filter((o) => o.x);
+      return `<section class="card">
+      <h2>法規核對進度</h2>
+      <p class="small muted" style="margin:0">在章節「重點」的法規條目下，看過官方條文後按「我已核對」；發現有誤按「回報有誤」寫下說明。</p>
+      <div class="hbar" style="grid-template-columns: 6em 1fr auto"><span class="small">已核對</span><div class="track" role="img" aria-label="已核對 ${ck}／${rp.length}"><i style="width:${rp.length ? (ck / rp.length) * 100 : 0}%"></i></div><span class="num">${ck}／${rp.length}</span></div>
+      ${iss.length ? `<h3 style="margin:4px 0 0;font-size:15px">已回報有誤（${iss.length}）</h3><p class="small muted" style="margin:0">把這份清單告訴我（或截圖），我會依官方條文修正內容。</p>
+        <ul class="plist">${iss.map((o) => `<li><span><a href="#ch-${o.x.c.id}">${o.x.c.subject.name}・第 ${o.x.c.no} 章 ${esc(o.x.c.title)}</a><br><span class="small muted">${esc(o.x.p.t.slice(0, 60))}${o.x.p.t.length > 60 ? "…" : ""}</span><br><span class="small issue">⚠ ${esc(o.v.text)}</span></span><button class="btn sm" data-act="issuedel" data-id="${o.id}">刪除</button></li>`).join("")}</ul>` : ""}
+    </section>`; })()}
     <section class="card">
       <h2>備份與還原學習紀錄</h2>
       <p class="small muted">學習紀錄（收藏、錯題、進度、模擬測驗成績）存在這個瀏覽器。換手機或清除瀏覽器資料前，請先匯出備份檔；到新裝置後按「匯入」還原。匯入會取代目前的紀錄。</p>
@@ -7639,6 +7724,15 @@ document.addEventListener("click", (e) => {
   if (act === "theme") { const cur = getThemePref(); const next = THEME_ORDER[(THEME_ORDER.indexOf(cur) + 1) % THEME_ORDER.length]; setThemePref(next); return; }
   if (act === "themeset") { setThemePref(el.dataset.v); return; }
   if (act === "export") { exportState(); return; }
+  if (act === "chkset") { state.checks = state.checks || {}; state.checks[el.dataset.id] = { at: Date.now() }; persist(); rerenderPoint(el.dataset.id); return; }
+  if (act === "chkunset") { if (state.checks) delete state.checks[el.dataset.id]; persist(); rerenderPoint(el.dataset.id); return; }
+  if (act === "issueopen") { const f = el.closest(".src").querySelector(".issueform"); if (f) { f.hidden = !f.hidden; if (!f.hidden) f.querySelector("textarea").focus(); } return; }
+  if (act === "issuesave") { const f = el.closest(".issueform"); const t = (f.querySelector("textarea").value || "").trim(); if (!t) { f.querySelector("textarea").focus(); return; } state.issues = state.issues || {}; state.issues[el.dataset.id] = { text: t.slice(0, 300), at: Date.now() }; persist(); rerenderPoint(el.dataset.id); return; }
+  if (act === "issuedel") { if (state.issues) delete state.issues[el.dataset.id]; persist(); if ((location.hash || "") === "#stats") viewStats(); else rerenderPoint(el.dataset.id); return; }
+  if (act === "unsure") { const k = el.dataset.k; ui.unsure[k] = !ui.unsure[k]; el.setAttribute("aria-pressed", String(!!ui.unsure[k])); el.classList.toggle("on", !!ui.unsure[k]); return; }
+  if (act === "exunsure") { const x = ui.exam; if (!x || x.done) return; x.unsure = x.unsure || {}; const k = x.keys[x.idx]; x.unsure[k] = !x.unsure[k]; saveExam(); viewExam(); return; }
+  if (act === "print") { window.print(); return; }
+  if (act === "gopre") { setHomeSubject("pre"); location.hash = "home"; return; }
   if (act === "plansave") { savePlan(); return; }
   if (act === "planedit") { ui.planEdit = true; ui.planDraft = null; render(); return; }
   if (act === "plancancel") { ui.planEdit = false; ui.planDraft = null; render(); return; }
@@ -7665,7 +7759,7 @@ document.addEventListener("click", (e) => {
     if (ui.answers[key] !== undefined) return;
     ui.answers[key] = i;
     const [cid, qi] = key.split(":"); const ch = CHAPTERS.get(cid); const q = ch.quiz[qi];
-    recordAnswer(key, i);
+    recordAnswer(key, i, !!ui.unsure[key]);
     const cp = document.getElementById("chprog"); if (cp) cp.innerHTML = progHtml(chapterProgress(ch));
     const answered = ch.quiz.filter((_, k) => ui.answers[`${cid}:${k}`] !== undefined);
     if (answered.length === ch.quiz.length) state.done[cid] = { correct: ch.quiz.filter((qq, k) => ui.answers[`${cid}:${k}`] === qq.a).length, total: ch.quiz.length, at: Date.now() };
@@ -7709,7 +7803,7 @@ document.addEventListener("click", (e) => {
     if (s.answers[key] !== undefined) return;
     const i = Number(el.dataset.i);
     s.answers[key] = i;
-    recordAnswer(key, i);
+    recordAnswer(key, i, !!ui.unsure[key]);
     persist(); saveSess(); viewSession();
     return;
   }
