@@ -101,6 +101,14 @@ p { margin: 0; }
 .chip.self { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
 .chip.pass { background: var(--good-soft); color: var(--good); border-color: transparent; font-weight: 700; }
 .chip.fail { background: var(--bad-soft); color: var(--bad); border-color: transparent; font-weight: 700; }
+.searchbox { display: flex; gap: 8px; }
+.searchbox input { flex: 1; min-width: 0; padding: 8px 12px; min-height: 42px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg); font: inherit; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sresults { display: grid; gap: 10px; }
+.sres { border-top: 1px solid var(--line); padding-top: 8px; }
+.sres p { margin: 0 0 4px; }
+.ctx { margin: 0; padding: 6px 10px; border-left: 3px solid var(--line); background: var(--sunk); border-radius: 6px; color: var(--muted); }
+mark { background: var(--pending-soft); color: inherit; border-radius: 3px; padding: 0 1px; }
 .aboutbox summary { cursor: pointer; list-style: none; display: grid; gap: 2px; }
 .aboutbox summary::-webkit-details-marker { display: none; }
 .aboutbox summary h2::after { content: " ▾"; color: var(--muted); font-size: 0.8em; }
@@ -407,7 +415,7 @@ const SUBJECTS = [
     id: "ni1", title: "票據種類與票據行為",
     core: [
       P("票據法所稱票據為匯票、本票、支票三種。", ["bills"]),
-      P("票據的特性（學理）：要式性（應記載事項有法定格式）、文義性（依票上記載的文義負責）、無因性（票據權利與原因關係分離）、流通性。"),
+      P("票據的特性（學理）：要式性（應記載事項有法定格式）、文義性（依票上記載的文義負責）、無因性（票據權利與原因關係分離）、流通性。", ["bills"]),
       P("三種票據的當事人：匯票有發票人、付款人、受款人；本票由發票人自己付款；支票的付款人是金融業者。", ["bills"]),
     ],
     exam: [
@@ -417,7 +425,7 @@ const SUBJECTS = [
     ],
     confuse: [
       P("「承兌」只存在於匯票；本票與支票沒有承兌制度。", ["bills"]),
-      P("文義性是看票面記載，不看當事人真正的意思或交易內容。"),
+      P("文義性是看票面記載，不看當事人真正的意思或交易內容。", ["bills"]),
       P("支票的付款人是金融業者，本票的付款人是發票人自己，兩者常被混淆。", ["bills"]),
     ],
     example: [
@@ -449,7 +457,7 @@ const SUBJECTS = [
     confuse: [
       P("「發票人」記載禁止轉讓與「背書人」記載禁止轉讓，效果不同：前者使票據不得轉讓，後者只免除該背書人對後手的責任。", ["bills"]),
       P("一般平行線只要求向金融業者付款；平行線內記載特定金融業者的，付款對象受進一步限制。", ["bills"]),
-      P("背書的「連續」看形式上的簽名銜接，不審查每次轉讓的實質原因。"),
+      P("背書的「連續」看形式上的簽名銜接，不審查每次轉讓的實質原因。", ["bills"]),
     ],
     example: [
       P("甲把支票背書給乙時寫上「禁止轉讓」，乙仍背書轉給丙。丙可以向發票人等主張票據權利，但不能向甲請求（甲對禁止後取得票據之人不負責任）。", ["bills"]),
@@ -2295,8 +2303,8 @@ ba: [
   ],
   confuse: [
     P("法定盈餘公積是依法「強制」提列；特別盈餘公積是依法令或章程「另行」提列。", ["bank"]),
-    P("盈餘公積是保留在銀行內的權益，不是負債。"),
-    P("資本適足率是比率（資本 ÷ 風險性資產），盈餘公積是金額，兩者不同。"),
+    P("盈餘公積是保留在銀行內的權益，不是負債。", ["bank"]),
+    P("資本適足率是比率（資本 ÷ 風險性資產），盈餘公積是金額，兩者不同。", ["bank"]),
   ],
   example: [
     P("某銀行本年度稅後盈餘 10 億元，若依規定應先提列 30% 法定盈餘公積（比率以條文核對），即 3 億元，其餘 7 億元再依規定分配。", ["bank"]),
@@ -5014,6 +5022,184 @@ mb: [
 };
 SUBJECTS.forEach((s) => s.chapters.push(...(MORE11[s.key] || [])));
 
+// ============ 第十二批：會計學 合併報表、股份基礎給付、政府補助 ============
+Object.assign(SRC, {
+  ifrs10: { name: "IFRS 基金會：IFRS 10 合併財務報表", url: "https://www.ifrs.org/issued-standards/list-of-standards/ifrs-10-consolidated-financial-statements/" },
+  ifrs2: { name: "IFRS 基金會：IFRS 2 股份基礎給付", url: "https://www.ifrs.org/issued-standards/list-of-standards/ifrs-2-share-based-payment/" },
+  ias20: { name: "IFRS 基金會：IAS 20 政府補助之會計及政府輔助之揭露", url: "https://www.ifrs.org/issued-standards/list-of-standards/ias-20-accounting-for-government-grants-and-disclosure-of-government-assistance/" },
+  npa165: { name: "內政部警政署 165 全民防騙網", url: "https://165.npa.gov.tw/" },
+});
+const MORE12 = {
+acc: [
+{
+  id: "acc23", title: "合併財務報表基礎",
+  core: [
+    P("投資者對被投資者具控制時，被投資者為子公司，母公司應編製合併財務報表，把母子公司視為單一經濟個體。", ["ifrs10"]),
+    P("控制的三要素：對被投資者有權力、暴露於變動報酬或享有變動報酬的權利、能運用權力影響報酬金額。", ["ifrs10"]),
+    P("合併時把母公司的投資科目與子公司的權益互相沖銷，並把母子公司間的內部交易與往來餘額全部銷除。", ["ifrs10"]),
+  ],
+  exam: [
+    P("非控制權益：子公司權益中不歸屬於母公司的部分，在合併資產負債表中列於權益項下，與母公司業主權益分開表達。", ["ifrs10"]),
+    P("收購成本加計非控制權益，超過子公司可辨認淨資產公允價值的部分，認列為商譽。", ["ifrs10", "ias36"]),
+    P("母公司賣商品給子公司的未實現利益（貨物仍在子公司期末存貨中），合併時要銷除。", ["ifrs10"]),
+  ],
+  confuse: [
+    P("控制（通常超過 50% 表決權）→ 合併報表；重大影響（約 20%–50%）→ 權益法；兩者不同。", ["ifrs10", "ias28"]),
+    P("非控制權益列在「權益」，不是負債。", ["ifrs10"]),
+    P("內部交易要「全部」銷除，不是只銷除母公司持股比例的部分。", ["ifrs10"]),
+  ],
+  example: [
+    P("甲公司以 $900,000 取得乙公司 80% 股權，乙公司可辨認淨資產公允價值 $1,000,000，非控制權益以淨資產比例份額衡量為 $200,000 → 商譽 = 900,000 + 200,000 − 1,000,000 = $100,000。", ["ifrs10"]),
+  ],
+  cards: [
+    ["什麼情況要編合併報表？", "母公司對子公司具控制"],
+    ["控制的三要素？", "權力、變動報酬、運用權力影響報酬"],
+    ["合併報表視母子公司為？", "單一經濟個體"],
+    ["非控制權益列在哪裡？", "權益項下（與母公司業主分開）"],
+    ["內部交易如何處理？", "全部銷除"],
+    ["母公司投資與子公司權益？", "合併時互相沖銷"],
+    ["商譽怎麼算（概念）？", "收購成本 + 非控制權益 − 可辨認淨資產公允價值"],
+    ["未實現利益在哪裡？", "內部交易商品仍在期末存貨中的利益"],
+    ["權益法與合併報表差別？", "重大影響用權益法；控制用合併報表"],
+    ["相關準則？", "IFRS 10（待核對）"],
+  ],
+  quiz: [
+    Q("投資者對被投資者具控制時，應：", ["編製合併財務報表", "採用權益法處理投資", "按公允價值列為金融資產", "按成本列為投資且不調整"], 0, "控制 → 合併報表。（準則待核對）"),
+    Q("下列何者不是控制的要素？", ["持有被投資者的債券", "對被投資者有權力", "暴露於變動報酬", "能運用權力影響報酬"], 0, "控制三要素。（準則待核對）"),
+    Q("合併財務報表將母子公司視為：", ["單一經濟個體", "兩個獨立法人分別表達", "母公司的投資項目", "子公司的關係人"], 0, "（準則待核對）"),
+    Q("非控制權益在合併資產負債表中列於：", ["權益項下", "流動負債項下", "非流動負債項下", "資產的減項"], 0, "（準則待核對）"),
+    Q("母子公司之間的內部交易，在合併報表中應：", ["全部銷除", "只銷除母公司持股比例部分", "全部保留不調整", "只在附註揭露"], 0, "（準則待核對）"),
+    Q("合併時，母公司帳上的「採用權益法之投資」通常：", ["與子公司權益互相沖銷", "保留在合併資產中", "轉列為商譽全額", "轉列為非控制權益"], 0, "（準則待核對）"),
+    Q("收購成本 $900,000、非控制權益 $200,000、子公司可辨認淨資產公允價值 $1,000,000，商譽為：", ["$100,000", "$900,000", "$200,000", "$0"], 0, "900,000 + 200,000 − 1,000,000。"),
+    Q("取得子公司 80% 股權，子公司淨資產 $1,000,000，以比例份額衡量的非控制權益為：", ["$200,000", "$800,000", "$1,000,000", "$80,000"], 0, "1,000,000 × 20%。"),
+    Q("母公司以 $100,000 賣成本 $80,000 的商品給子公司，期末全部仍在子公司存貨中，合併時應銷除的未實現利益為：", ["$20,000", "$100,000", "$80,000", "$0"], 0, "100,000 − 80,000。"),
+    Q("承上，若期末子公司已將商品全部賣給外部客戶，未實現利益為：", ["$0", "$20,000", "$100,000", "$80,000"], 0, "已對外出售即已實現。"),
+    Q("持股 30% 且具重大影響，但不具控制，應：", ["採用權益法", "編製合併財務報表", "全部列為存貨", "不需任何處理"], 0, "重大影響 → 權益法。"),
+    Q("持股 60% 且能主導被投資者的攸關活動，通常應：", ["編製合併財務報表", "採用權益法", "按成本衡量", "列為短期投資"], 0, "控制 → 合併。（準則待核對）"),
+    Q("合併報表中，母公司對子公司的應收帳款與子公司對母公司的應付帳款，應：", ["互相沖銷", "分別保留", "只保留應收帳款", "只保留應付帳款"], 0, "內部往來餘額銷除。"),
+    Q("非控制權益的意義為：", ["子公司權益中不歸屬於母公司的部分", "母公司權益中歸屬於子公司的部分", "子公司對母公司的負債", "母公司對子公司的投資成本"], 0, "（準則待核對）"),
+    Q("下列敘述何者正確？", ["內部交易只銷除持股比例部分", "非控制權益列為負債", "合併報表視母子公司為單一經濟個體", "持股 20% 一定要合併"], 2, "（準則待核對）"),
+    Q("子公司當年淨利 $500,000，母公司持股 80%，合併損益中歸屬於非控制權益的淨利為：", ["$100,000", "$400,000", "$500,000", "$80,000"], 0, "500,000 × 20%。"),
+    Q("承上，歸屬於母公司業主的子公司淨利為：", ["$400,000", "$100,000", "$500,000", "$20,000"], 0, "500,000 × 80%。"),
+    Q("合併時產生的商譽，後續應：", ["不攤銷，每年進行減損測試", "按 10 年平均攤銷", "於取得當年全額費用化", "列為非控制權益"], 0, "（準則待核對）"),
+    Q("判斷是否具控制，主要看：", ["是否有權力並能影響變動報酬", "是否持有被投資者的債券", "是否為被投資者的主要客戶", "是否與被投資者同一產業"], 0, "（準則待核對）"),
+    Q("規範合併財務報表的準則為：", ["IFRS 10", "IAS 28", "IFRS 2", "IAS 20"], 0, "IFRS 10。"),
+  ],
+},
+{
+  id: "acc24", title: "股份基礎給付（員工認股權）",
+  core: [
+    P("股份基礎給付：企業以自己的權益工具（如股票、認股權）或以股價為基礎的現金，換取員工或他人的商品或勞務。", ["ifrs2"]),
+    P("權益交割（如員工認股權）：以給與日權益工具的公允價值衡量，在既得期間內認列酬勞成本，貸記資本公積。", ["ifrs2"]),
+    P("現金交割（如股價增值權）：認列負債，並在每個報導日按公允價值重新衡量，變動列入損益。", ["ifrs2"]),
+  ],
+  exam: [
+    P("既得期間：員工須服務滿一定期間才取得權利；酬勞成本在既得期間內分攤認列。", ["ifrs2"]),
+    P("權益交割的給與日公允價值，之後不因股價變動而重新衡量；但預計既得的數量要依最新估計調整。", ["ifrs2"]),
+    P("每年酬勞成本 = 預計既得數量 × 給與日每單位公允價值 × 已經過期間比例 − 以前年度已認列金額。", ["ifrs2"]),
+  ],
+  confuse: [
+    P("權益交割 → 貸記「資本公積」；現金交割 → 貸記「負債」。", ["ifrs2"]),
+    P("權益交割用「給與日」公允價值且不重新衡量；現金交割每期「重新衡量」。", ["ifrs2"]),
+    P("員工認股權的酬勞成本是費用，會減少淨利，即使企業沒有付出現金。", ["ifrs2"]),
+  ],
+  example: [
+    P("公司給與 100 位員工各 1,000 單位認股權，給與日每單位公允價值 $6，服務 3 年後既得，預計全部既得 → 總成本 100 × 1,000 × 6 = $600,000，每年認列酬勞成本 $200,000：借 酬勞成本、貸 資本公積－員工認股權。", ["ifrs2"]),
+  ],
+  cards: [
+    ["股份基礎給付？", "以權益工具或股價為基礎的現金換取商品勞務"],
+    ["權益交割以何時公允價值衡量？", "給與日"],
+    ["權益交割貸記？", "資本公積"],
+    ["現金交割貸記？", "負債"],
+    ["現金交割負債是否重新衡量？", "每個報導日重新衡量"],
+    ["既得期間？", "員工須服務才取得權利的期間"],
+    ["酬勞成本如何認列？", "在既得期間內分攤"],
+    ["權益交割給與日公允價值會重估嗎？", "不會（但既得數量要依估計調整）"],
+    ["員工認股權酬勞成本影響淨利嗎？", "會，列為費用"],
+    ["相關準則？", "IFRS 2（待核對）"],
+  ],
+  quiz: [
+    Q("員工認股權（權益交割）應以何時的公允價值衡量？", ["給與日", "既得日", "行使日", "每個報導日"], 0, "（準則待核對）"),
+    Q("權益交割的股份基礎給付，認列酬勞成本時貸記：", ["資本公積", "應付薪資", "其他負債", "營業收入"], 0, "（準則待核對）"),
+    Q("現金交割的股份基礎給付（如股價增值權），貸記：", ["負債", "資本公積", "股本", "保留盈餘"], 0, "（準則待核對）"),
+    Q("現金交割的負債，後續應：", ["每個報導日按公允價值重新衡量", "維持給與日金額不變", "於既得日一次認列", "直接沖銷保留盈餘"], 0, "（準則待核對）"),
+    Q("酬勞成本應在何段期間內認列？", ["既得期間", "給與日當天", "行使日當天", "認股權到期後"], 0, "（準則待核對）"),
+    Q("給與 100 位員工各 1,000 單位、每單位公允價值 $6，預計全部既得，總酬勞成本為：", ["$600,000", "$6,000", "$100,000", "$60,000"], 0, "100 × 1,000 × 6。"),
+    Q("承上，既得期間 3 年，每年認列酬勞成本為：", ["$200,000", "$600,000", "$300,000", "$100,000"], 0, "600,000 ÷ 3。"),
+    Q("承上，第 2 年底預計只有 90 位員工會既得，累計應認列的酬勞成本為：", ["$360,000", "$400,000", "$540,000", "$180,000"], 0, "90 × 1,000 × 6 × 2/3 = 360,000。"),
+    Q("承上，第 2 年應認列的酬勞成本為：", ["$160,000", "$200,000", "$360,000", "$180,000"], 0, "360,000 − 200,000。"),
+    Q("權益交割的給與日公允價值，之後股價上漲時：", ["不重新衡量", "按新股價重新衡量", "差額列入其他綜合損益", "差額列入負債"], 0, "（準則待核對）"),
+    Q("權益交割下，預計既得的員工人數變動時：", ["依最新估計調整累計酬勞成本", "完全不調整", "只在既得日調整", "改用現金交割處理"], 0, "（準則待核對）"),
+    Q("員工認股權的酬勞成本，對企業淨利的影響為：", ["減少淨利", "增加淨利", "不影響淨利", "只影響現金流量"], 0, "列為費用。"),
+    Q("股價增值權以現金支付給員工，屬於：", ["現金交割的股份基礎給付", "權益交割的股份基礎給付", "一般薪資費用", "確定提撥退休金"], 0, "（準則待核對）"),
+    Q("權益交割與現金交割的主要差異為：", ["前者貸記資本公積，後者貸記負債", "前者貸記負債，後者貸記資本公積", "兩者都貸記負債", "兩者都不需認列成本"], 0, "（準則待核對）"),
+    Q("認列員工認股權酬勞成本的分錄為：", ["借：酬勞成本；貸：資本公積－員工認股權", "借：資本公積；貸：酬勞成本", "借：現金；貸：資本公積", "借：酬勞成本；貸：現金"], 0, "（準則待核對）"),
+    Q("既得條件是「服務滿 3 年」，員工第 2 年離職，其認股權：", ["未既得，相關酬勞成本依估計調整", "仍可全部行使", "自動轉為現金", "由公司另行補發"], 0, "（準則待核對）"),
+    Q("股份基礎給付的對象，除員工外還可能包括：", ["提供商品或勞務的其他人", "公司的債權銀行", "政府稅捐機關", "所有股東"], 0, "（準則待核對）"),
+    Q("下列敘述何者正確？", ["權益交割每期按股價重新衡量", "現金交割貸記資本公積", "酬勞成本在既得期間內認列", "員工認股權不影響淨利"], 2, "（準則待核對）"),
+    Q("員工行使認股權時，公司收到的現金與已認列的資本公積，通常轉入：", ["股本及資本公積－發行溢價", "酬勞成本", "其他收入", "負債"], 0, "（準則待核對）"),
+    Q("規範股份基礎給付的準則為：", ["IFRS 2", "IFRS 10", "IAS 19", "IAS 20"], 0, "IFRS 2。"),
+  ],
+},
+{
+  id: "acc25", title: "政府補助",
+  core: [
+    P("政府補助：政府以移轉資源給企業的方式，換取企業過去或未來遵循與營業活動有關的特定條件。", ["ias20"]),
+    P("政府補助須在合理確信企業會遵循附帶條件、且將收到補助時，才可認列。", ["ias20"]),
+    P("政府補助應有系統地認列於損益，與其所要補償的相關成本配合；不可直接貸記權益。", ["ias20"]),
+  ],
+  exam: [
+    P("與資產有關的補助（如購買設備的補助）：可列為遞延收入，在資產耐用年限內轉列收益；或從資產帳面金額中減除，以降低折舊的方式認列。", ["ias20"]),
+    P("與收益有關的補助（如補貼薪資）：在相關費用發生期間認列為收益，或減少相關費用。", ["ias20"]),
+    P("補助若須退還，應立即認列退還的影響（屬會計估計變動）。", ["ias20"]),
+  ],
+  confuse: [
+    P("政府補助是「損益」，不是直接列入權益。", ["ias20"]),
+    P("與資產有關的補助有兩種表達：遞延收入法或減少資產成本法，兩者對淨利的總影響相同。", ["ias20"]),
+    P("收到補助的時點不等於認列收益的時點；要配合相關成本的期間認列。", ["ias20"]),
+  ],
+  example: [
+    P("公司取得政府補助 $300,000 購買設備（成本 $1,500,000、耐用 5 年、無殘值、直線法）。遞延收入法：每年折舊 $300,000，遞延收入轉列收益 $60,000；減少成本法：設備成本 $1,200,000，每年折舊 $240,000。兩法每年淨影響都是 $240,000。", ["ias20"]),
+  ],
+  cards: [
+    ["政府補助的認列條件？", "合理確信會遵循條件並收到補助"],
+    ["政府補助能否直接貸記權益？", "不能，應認列於損益"],
+    ["與資產有關的補助的兩種表達？", "遞延收入法、減少資產成本法"],
+    ["與收益有關的補助？", "在相關費用發生期間認列"],
+    ["遞延收入法下補助如何轉列？", "在資產耐用年限內轉列收益"],
+    ["減少成本法的影響？", "降低資產成本與折舊"],
+    ["兩種方法對淨利總影響？", "相同"],
+    ["補助須退還時？", "立即認列（會計估計變動）"],
+    ["認列時點的原則？", "配合相關成本的期間"],
+    ["相關準則？", "IAS 20（待核對）"],
+  ],
+  quiz: [
+    Q("政府補助在何時可以認列？", ["合理確信會遵循條件並收到補助時", "政府公告補助計畫時", "企業提出申請時", "補助款全部用完時"], 0, "（準則待核對）"),
+    Q("政府補助應如何認列？", ["有系統地認列於損益", "直接貸記資本公積", "直接貸記保留盈餘", "列為股本"], 0, "（準則待核對）"),
+    Q("與資產有關的補助，可採用的表達方式為：", ["遞延收入法或減少資產成本法", "只能直接列入權益", "只能於收到時全額認列收益", "只能列為負債永不轉列"], 0, "（準則待核對）"),
+    Q("與收益有關的補助（如補貼薪資），應於何時認列？", ["相關費用發生的期間", "收到補助款的當天", "補助計畫結束後", "董事會決議時"], 0, "（準則待核對）"),
+    Q("取得補助 $300,000 購買耐用 5 年的設備，遞延收入法下每年轉列收益：", ["$60,000", "$300,000", "$100,000", "$30,000"], 0, "300,000 ÷ 5。"),
+    Q("設備成本 $1,500,000、補助 $300,000、耐用 5 年、無殘值，減少成本法下每年折舊為：", ["$240,000", "$300,000", "$360,000", "$60,000"], 0, "(1,500,000 − 300,000) ÷ 5。"),
+    Q("承上，遞延收入法下每年折舊為：", ["$300,000", "$240,000", "$360,000", "$60,000"], 0, "1,500,000 ÷ 5。"),
+    Q("遞延收入法與減少資產成本法，對各年淨利的總影響：", ["相同", "遞延收入法較高", "減少成本法較高", "無法比較"], 0, "兩法淨影響相同。"),
+    Q("政府補助可否直接貸記權益？", ["不可以，應認列於損益", "可以，列為資本公積", "可以，列為保留盈餘", "可以，列為股本"], 0, "（準則待核對）"),
+    Q("補助附帶的條件未來無法達成而須退還時，應：", ["立即認列退還的影響", "追溯重編以前年度報表", "不需處理", "列為前期錯誤更正"], 0, "屬會計估計變動。（準則待核對）"),
+    Q("遞延收入法下，尚未轉列收益的補助應列為：", ["遞延收入（負債）", "資本公積", "股本", "應收帳款"], 0, "（準則待核對）"),
+    Q("與收益有關的補助，除認列為收益外，也可以：", ["減少相關費用", "增加股本", "增加資產成本", "列為非控制權益"], 0, "（準則待核對）"),
+    Q("政府補助認列於損益的原則是：", ["配合所要補償的相關成本期間", "一律在收到現金時認列", "一律在補助到期時認列", "一律在年底認列"], 0, "（準則待核對）"),
+    Q("下列何者最可能屬於政府補助？", ["政府補貼企業購買節能設備的款項", "客戶支付的貨款", "股東增資的款項", "銀行提供的貸款"], 0, "政府移轉資源。"),
+    Q("下列何者屬於與資產有關的補助？", ["補助購買機器設備", "補助當月員工薪資", "補助當期水電費", "補助當期利息費用"], 0, "（準則待核對）"),
+    Q("下列何者屬於與收益有關的補助？", ["補助當期員工薪資", "補助購買廠房", "補助購買機器設備", "補助購買土地"], 0, "（準則待核對）"),
+    Q("減少資產成本法對資產負債表的影響為：", ["資產帳面金額較低", "資產帳面金額較高", "負債增加", "權益增加"], 0, "補助從成本減除。"),
+    Q("遞延收入法對資產負債表的影響為：", ["資產按全額成本列示，另列遞延收入", "資產按淨額列示，沒有遞延收入", "補助列入股本", "補助列入保留盈餘"], 0, "（準則待核對）"),
+    Q("下列敘述何者正確？", ["政府補助可直接貸記權益", "與資產有關的補助只能採遞延收入法", "政府補助應配合相關成本認列於損益", "補助一律於收到現金時認列收益"], 2, "（準則待核對）"),
+    Q("規範政府補助的準則為：", ["IAS 20", "IFRS 2", "IFRS 10", "IAS 40"], 0, "IAS 20。"),
+  ],
+},
+],
+};
+SUBJECTS.forEach((s) => s.chapters.push(...(MORE12[s.key] || [])));
+
 // ============ 第五科：洗錢防制（獨立章節） ============
 Object.assign(SRC, {
   cft: { name: "全國法規資料庫：資恐防制法", url: "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0030047" },
@@ -5028,7 +5214,7 @@ SUBJECTS.push({
     id: "aml1", title: "洗錢防制法概要與洗錢三階段",
     core: [
       P("洗錢是將特定犯罪所得的來源、性質、所在或所有權加以隱匿或掩飾，使其看似合法的行為（法律定義以洗錢防制法為準）。", AML),
-      P("洗錢的典型三階段：處置（把不法資金放進金融體系）、多層化（透過複雜交易切斷與來源的關聯）、整合（以看似合法的方式回到經濟體系）。"),
+      P("洗錢的典型三階段：處置（把不法資金放進金融體系）、多層化（透過複雜交易切斷與來源的關聯）、整合（以看似合法的方式回到經濟體系）。", ["amlo"]),
       P("洗錢防制法的目的在防制洗錢、打擊犯罪、穩定金融秩序並促進金流透明（立法目的以條文為準）。", AML),
     ],
     exam: [
@@ -5037,12 +5223,12 @@ SUBJECTS.push({
       P("國際防制洗錢標準由防制洗錢金融行動工作組織（FATF）訂定，我國為亞太防制洗錢組織（APG）成員並接受相互評鑑。", ["amlo"]),
     ],
     confuse: [
-      P("處置、多層化、整合的順序與內容常考：多層化是「拉長、複雜化資金軌跡」。"),
-      P("洗錢關注資金「來源」不法；資恐關注資金「用途」，資恐資金的來源可能是合法的。"),
+      P("處置、多層化、整合的順序與內容常考：多層化是「拉長、複雜化資金軌跡」。", ["amlo"]),
+      P("洗錢關注資金「來源」不法；資恐關注資金「用途」，資恐資金的來源可能是合法的。", ["aml", "cft"]),
       P("防制洗錢義務不只金融機構，部分非金融事業或人員（如特定情形下的律師、會計師、不動產經紀業、銀樓業等）也有義務（範圍以法規為準）。", AML),
     ],
     example: [
-      P("詐騙集團取得被害人匯款（犯罪所得）→ 存入人頭帳戶（處置）→ 分散轉帳、跨行跨國移轉或換成其他資產（多層化）→ 以投資或購屋名義回到合法經濟體系（整合）。"),
+      P("詐騙集團取得被害人匯款（犯罪所得）→ 存入人頭帳戶（處置）→ 分散轉帳、跨行跨國移轉或換成其他資產（多層化）→ 以投資或購屋名義回到合法經濟體系（整合）。", ["amlo"]),
     ],
     cards: [
       ["洗錢的三階段？", "處置、多層化、整合"],
@@ -5202,7 +5388,7 @@ SUBJECTS.push({
       P("金融機構應將客戶及交易對象與制裁名單比對，發現名單對象時依規定處理並通報。", ["cft"]),
     ],
     confuse: [
-      P("洗錢關注資金「來源」；資恐關注資金「用途」，資恐資金可能來自合法收入。"),
+      P("洗錢關注資金「來源」；資恐關注資金「用途」，資恐資金可能來自合法收入。", ["aml", "cft"]),
       P("跨境現鈔申報是向「海關」申報；疑似洗錢交易是向「調查局」申報。", ["customs", "mjib"]),
       P("制裁名單比對與客戶審查是兩件事，兩者都要做。", ["cft"]),
     ],
@@ -5654,17 +5840,17 @@ SUBJECTS.find((s) => s.key === "aml").chapters.push(
     P("衍生管制帳戶：警示帳戶開戶人名下的其他存款帳戶，應暫停使用提款卡、網路銀行等非臨櫃交易功能（以條文核對）。", ["alert"]),
   ],
   exam: [
-    P("臨櫃關懷提問：客戶臨櫃大額提領或匯款且有受騙跡象時，行員應關懷詢問，必要時通報警察機關協助攔阻。"),
-    P("常見詐騙手法：假投資、假網拍、假交友、假冒公務員、解除分期付款、求職要求交出帳戶。"),
+    P("臨櫃關懷提問：客戶臨櫃大額提領或匯款且有受騙跡象時，行員應關懷詢問，必要時通報警察機關協助攔阻。", ["npa165"]),
+    P("常見詐騙手法：假投資、假網拍、假交友、假冒公務員、解除分期付款、求職要求交出帳戶。", ["npa165"]),
     P("異常交易監控紀錄應保存，常見說法為至少 5 年（以條文核對）。", ["alert"]),
   ],
   confuse: [
     P("警示帳戶：暫停「全部」交易功能；衍生管制帳戶：暫停「非臨櫃」交易功能（以條文核對）。", ["alert"]),
     P("警示帳戶的通報來自司法或警察機關，不是銀行自行認定（以條文核對）。", ["alert"]),
-    P("關懷提問是保護客戶，不是拒絕服務；仍應尊重客戶並依程序處理。"),
+    P("關懷提問是保護客戶，不是拒絕服務；仍應尊重客戶並依程序處理。", ["npa165"]),
   ],
   example: [
-    P("一位長者臨櫃要求解定存並匯款 200 萬元給「檢察官指定帳戶」，神情緊張並一直講電話 → 行員以關懷提問確認，判斷為假冒公務員詐騙，通報警察到場協助攔阻。"),
+    P("一位長者臨櫃要求解定存並匯款 200 萬元給「檢察官指定帳戶」，神情緊張並一直講電話 → 行員以關懷提問確認，判斷為假冒公務員詐騙，通報警察到場協助攔阻。", ["npa165"]),
   ],
   cards: [
     ["警示帳戶由誰通報？", "法院、檢察署或司法警察機關（待核對）"],
@@ -6360,7 +6546,7 @@ const SECTIONS = [["core", "核心觀念"], ["exam", "常考重點"], ["confuse"
 
 // ============ 保存：登入 claude.ai 時存到個人帳號；否則存在本瀏覽器 ============
 const LS_KEY = "four-subject-review-v1";
-const empty = () => ({ v: 1, saved: {}, wrong: {}, done: {}, att: {}, exams: [], daily: {}, updatedAt: 0 });
+const empty = () => ({ v: 1, saved: {}, wrong: {}, review: {}, done: {}, att: {}, exams: [], daily: {}, updatedAt: 0 });
 let state = empty();
 const cloud = { ref: null, status: "local" };
 let saveTimer = null, saving = false, again = false;
@@ -6427,6 +6613,7 @@ function importState(file) {
   r.onerror = () => { if (msg) msg.textContent = "讀取檔案失敗。"; };
   r.readAsText(file);
 }
+document.addEventListener("submit", (e) => { if (e.target && e.target.classList && e.target.classList.contains("searchbox")) { e.preventDefault(); const v = (document.getElementById("q-search") || {}).value || ""; if (v.trim()) location.hash = "search?q=" + encodeURIComponent(v.trim()); } });
 document.addEventListener("change", (e) => { if (e.target && e.target.id === "importfile" && e.target.files && e.target.files[0]) { importState(e.target.files[0]); e.target.value = ""; } });
 function syncText() {
   return {
@@ -6491,9 +6678,10 @@ function render() {
   clearInterval(examTick); examTick = null;
   clearInterval(planTick); planTick = null;
   const h = (location.hash || "#plan").slice(1) || "plan";
-  const base = h.startsWith("ch-") ? "home" : h === "exam" ? "practice" : h === "about" ? "stats" : h;
+  const base = h.startsWith("ch-") || h.startsWith("search") ? "home" : h === "exam" ? "practice" : h === "about" ? "stats" : h;
   document.querySelectorAll("#tabs a").forEach((a) => a.setAttribute("aria-current", a.getAttribute("href") === "#" + base ? "page" : "false"));
   if (h.startsWith("ch-")) return viewChapter(h.slice(3));
+  if (h.startsWith("search")) { const m = h.match(/[?&]q=([^&]*)/); let q = ""; try { q = m ? decodeURIComponent(m[1]) : ""; } catch (e) { q = ""; } return viewSearch(q); }
   ({ plan: viewPlan, home: viewHome, practice: viewPractice, exam: viewExam, saved: viewSaved, wrong: viewWrong, stats: viewStats, about: viewAboutRedirect }[h] || viewHome)();
   startPlanTick();
 }
@@ -6515,6 +6703,7 @@ function viewHome() {
       <div class="row small"><span class="chip">收藏 ${savedN}</span><span class="chip">錯題 ${wrongN}</span><span class="chip pending">待核對 = 涉及法規或制度、尚未比對官方原文</span></div>
     </section>
     ${planLinkHtml()}
+    ${searchBoxHtml("")}
     <div class="subjtabs" role="tablist" aria-label="選擇科目">
       ${SUBJECTS.map((x) => { const sp = subjectProgress(x); const on = x.key === homeSubject().key; return `
         <button role="tab" id="tab-${x.key}" aria-selected="${on}" aria-controls="subjpanel" data-act="homesubj" data-v="${x.key}" style="--subj:${x.color}">
@@ -6649,14 +6838,14 @@ function viewWrong() {
   const keys = Object.keys(state.wrong).sort((a, b) => state.wrong[b].last - state.wrong[a].last);
   $app.innerHTML = `
     <h1>答錯的題目</h1>
-    <p class="muted small">練習題答錯時會記錄在這裡；在下方重新作答，答對後會從清單移除。</p>
-    ${keys.length ? `<div class="row"><button class="btn primary" data-act="startwrong">只練錯題（${keys.length} 題，隨機順序）</button><a class="btn" href="#practice">依科目挑選</a></div>` : ""}
+    <p class="muted small">練習題答錯時會記錄在這裡。<b>間隔複習</b>：答錯的題目當天就可練；答對 1 次後隔天到期，到期時再答對 1 次（連續 2 次）才從清單移除；之後在 3 天、7 天後各再出現一次確認記住（答錯就回到錯題清單）。還沒到期時作答不影響進度。</p>
+    ${(() => { const dn = dueKeys(null).length; return keys.length || dn ? `<div class="row">${dn ? `<button class="btn primary" data-act="startdue">今天到期的複習（${dn} 題）</button>` : ""}${keys.length ? `<button class="btn" data-act="startwrong">練全部錯題（${keys.length} 題）</button>` : ""}<a class="btn" href="#practice">依科目挑選</a></div>` : ""; })()}
     ${keys.length ? keys.map((key) => {
       const [cid, i] = key.split(":"); const ch = CHAPTERS.get(cid); if (!ch) return "";
       const q = ch.quiz[i]; const w = state.wrong[key];
       return `<section class="card" style="--subj:${ch.subject.color}">
-        <p class="small"><a href="#ch-${ch.id}">${ch.subject.name}・${esc(ch.title)}</a>　<span class="chip">答錯 ${w.n} 次</span>　<span class="muted">上次選「${esc(q.o[w.chosen])}」</span></p>
-        ${quizHtml(ch, q, Number(i))}
+        <p class="small"><a href="#ch-${ch.id}">${ch.subject.name}・${esc(ch.title)}</a>　${wrongStatus(w)}　<span class="muted">上次答錯選「${esc(q.o[w.chosen])}」</span></p>
+        ${ctxFor(ch, q)}${quizHtml(ch, q, Number(i))}
       </section>`;
     }).join("") : `<div class="card empty">目前沒有答錯的題目。</div>`}
     <p class="syncnote" data-sync>${syncText()}</p>`;
@@ -6673,8 +6862,10 @@ function aboutHtml() {
         <li>「重點」分成核心觀念、常考重點、容易混淆之處、例子；按 ☆ 收藏。</li>
         <li>「記憶卡」點一下翻面。</li>
         <li>「練習題」選一個答案後立刻顯示答案與解析；答錯的題目會出現在「錯題」。</li>
-        <li>「練習」頁可選科目與題數，跨章節隨機出題；也可以「只練錯題」，答對的題目會自動從錯題清單移除。</li>
-        <li>「整科模擬測驗」：選科目、題數與時間，題目平均分配到各章；交卷後顯示成績、各章正確率與解析。</li>
+        <li>「練習」頁可選科目與題數，跨章節隨機出題；也可以「只練錯題」或「計算題專區」（集中練習會計學、貨幣銀行學的計算題）。</li>
+        <li><b>錯題間隔複習</b>：答錯當天就可練；答對 1 次後隔天到期，到期再答對 1 次（連續 2 次）才從錯題清單移除；之後第 3 天、第 7 天各再出現一次確認。到期的題目會出現在「今天到期的複習」。</li>
+        <li>「模擬測驗」：可選 FIT 考科 I（會計學＋貨幣銀行學）、考科 II（票據法＋銀行法）或單一科目，自選題數與時間；交卷後顯示成績、各科與各章正確率、解析。</li>
+        <li><b>搜尋</b>：「科目」頁上方輸入關鍵字，可同時搜尋所有章節的重點、記憶卡與題目。</li>
         <li><b>考試倒數與複習提醒</b>：第一頁「倒數」可輸入考試日期與時間（可新增多天），顯示倒數（天、小時、分），並依尚未答對的題數與剩餘天數算出每日建議題數；可下載行事曆檔，加入手機行事曆後會在考前每天提醒複習，並在考前一天與考前 2 小時提醒。</li>
         <li><b>備份學習紀錄</b>：「統計」頁下方可匯出學習紀錄備份檔，換手機或清除瀏覽器資料後再匯入還原。</li>
         <li><b>合格標準</b>：章節練習、跨章節練習、只練錯題與整科模擬測驗，皆需<b>答對 70%</b>（以本次總題數計，未作答計為未答對，題數不整除時無條件進位，例如 20 題需答對 14 題、24 題需答對 17 題）才算合格；結果頁會顯示「合格／未合格」與還差幾題。各章進度條在答對題數達 70% 時標示「已達合格」。</li>
@@ -6687,6 +6878,15 @@ function aboutHtml() {
       <p>所有重點都是自行整理，練習題都是自行編寫，<b>不是歷屆真題</b>。</p>
       <p>涉及現行法規或制度的重點，會附上官方來源連結。目前共有 <b>${pending}</b> 則標示「待核對」：已附上全國法規資料庫或中央銀行網站的連結，但還沒有逐條比對官方原文，所以核對日期留空，也沒有寫出條號。</p>
       <p class="small muted">法規來源連結直接指向全國法規資料庫的該法規頁面；條文內容仍請以官方原文為準。</p>
+      <h3 style="margin:8px 0 4px;font-size:15px">近期修正提醒</h3>
+      <p class="small muted" style="margin:0">以下為查詢全國法規資料庫搜尋結果所見的修正日期（查詢日 2026-11-18），僅供提醒；考前請點來源連結確認現行條文與是否有更新修正。</p>
+      <ul class="small" style="margin:4px 0 0;padding-left:20px">
+        <li>存款帳戶及其疑似不法或顯屬異常交易管理辦法：民國 115 年 8 月 31 日修正（警示帳戶、衍生管制帳戶相關）。</li>
+        <li>金融控股公司及銀行業內部控制及稽核制度實施辦法：民國 115 年 5 月 6 日修正，部分條文施行日期由主管機關定。</li>
+        <li>個人資料保護法：民國 114 年 11 月 11 日修正，部分條文尚未施行，主管機關改為個人資料保護委員會。</li>
+        <li>洗錢防制法：近年大幅修正（所見版本為民國 113 年 7 月 31 日），條號有變動，本 App 洗錢罪、交付帳戶等內容未寫條號。</li>
+        <li>金融消費者保護法：民國 112 年 12 月 6 日修正；銀行法：民國 112 年 6 月 28 日修正；電子支付機構管理條例：民國 112 年 1 月 19 日修正。</li>
+      </ul>
     </section>
     <section class="card">
       <h2>顯示模式</h2>
@@ -6716,7 +6916,7 @@ function viewAboutRedirect() { ui.openAbout = true; location.replace("#stats"); 
 // ============ 跨章節練習與只練錯題 ============
 const SESS_KEY = LS_KEY + "-session";
 const PREF_KEY = LS_KEY + "-practice-prefs";
-const MODE_LABEL = { random: "跨章節隨機練習", wrong: "只練錯題", retry: "重練本次答錯的題目" };
+const MODE_LABEL = { random: "跨章節隨機練習", wrong: "只練錯題", retry: "重練本次答錯的題目", due: "到期複習", calc: "計算題專區" };
 function shuffleArr(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function qOf(key) { const [cid, i] = String(key).split(":"); const ch = CHAPTERS.get(cid); const q = ch && ch.quiz[Number(i)]; return q ? { ch, q, i: Number(i) } : null; }
 function poolKeys(subjKeys) { const out = []; SUBJECTS.forEach((s) => { if (subjKeys.includes(s.key)) s.chapters.forEach((c) => c.quiz.forEach((_, i) => out.push(`${c.id}:${i}`))); }); return out; }
@@ -6741,6 +6941,15 @@ function viewPractice() {
   viewPracticeSetup();
 }
 
+const CALC_RE = /[×÷]|\d[\d,.]*\s*[−\-+]\s*\$?\d|\d\s*\/\s*\d+\s*=|\$[\d,]+.*\$[\d,]+/;
+function isCalc(q) { const numOpts = q.o.filter((o) => /\d/.test(o)).length; return (CALC_RE.test(q.e || "") && /\d/.test(q.q + q.o.join(""))) || (/\d/.test(q.q) && numOpts >= 3); }
+function calcKeys(subjKeys) { const out = []; CHAPTERS.forEach((c) => { if (!subjKeys.includes(c.subject.key)) return; c.quiz.forEach((q, i) => { if (isCalc(q)) out.push(`${c.id}:${i}`); }); }); return out; }
+const EXAM_SETS = { fit1: { name: "FIT 考科 I（會計學＋貨幣銀行學）", short: "考科 I", subs: ["acc", "mb"] }, fit2: { name: "FIT 考科 II（票據法＋銀行法）", short: "考科 II", subs: ["ni", "ba"] } };
+function examSet(key) {
+  if (EXAM_SETS[key]) return { key, name: EXAM_SETS[key].name, subs: EXAM_SETS[key].subs.map((k) => SUBJECTS.find((x) => x.key === k)) };
+  const s0 = SUBJECTS.find((x) => x.key === key) || SUBJECTS[0];
+  return { key: s0.key, name: s0.name, subs: [s0] };
+}
 function viewPracticeSetup() {
   const pref = loadPrefs();
   const wrongBy = Object.fromEntries(SUBJECTS.map((s) => [s.key, wrongKeys([s.key]).length]));
@@ -6748,7 +6957,8 @@ function viewPracticeSetup() {
   const checks = (prefix) => SUBJECTS.map((s) => `<label><input type="checkbox" id="${prefix}-${s.key}" value="${s.key}" ${pref.subjects.includes(s.key) ? "checked" : ""}> ${s.name}${prefix === "wp" ? `（${wrongBy[s.key]}）` : `（${poolKeys([s.key]).length}）`}</label>`).join("");
   $app.innerHTML = `
     <h1>練習</h1>
-    <p class="muted small">題目全部為自行編寫，非歷屆真題。練習中答錯的題目會加入「錯題」，答對錯題會自動移除。</p>
+    <p class="muted small">題目全部為自行編寫，非歷屆真題。答錯的題目會加入「錯題」，依間隔複習安排再練（連續答對 2 次才移除）。</p>
+    ${(() => { const dn = dueKeys(null).length; return dn ? `<section class="card"><div class="row"><h2>今天到期的複習</h2><span class="spacer"></span><button class="btn primary" data-act="startdue">開始（${dn} 題）</button></div><p class="small muted" style="margin:0">包含今天到期的錯題，以及熟悉後第 3 天、第 7 天的確認題。</p></section>` : ""; })()}
     <section class="card">
       <h2>跨章節隨機練習</h2>
       <p class="small muted">從所選科目的全部章節中隨機抽題。</p>
@@ -6762,16 +6972,16 @@ function viewPracticeSetup() {
       </div>
       <p class="small" id="rp-msg" role="status"></p>
     </section>
-    <section class="card">
-      <h2>整科模擬測驗</h2>
-      <p class="small muted">選一個科目，題目平均分配到該科各章；作答中不顯示答案，交卷後才看成績與解析。時間到會自動交卷。<b>合格標準：答對 70%</b>（未作答計為答錯）。</p>
-      <div class="radios" role="radiogroup" aria-label="測驗科目">${SUBJECTS.map((s, i) => `<label><input type="radio" name="ex-subj" value="${s.key}" ${i === 0 ? "checked" : ""}> ${s.name}</label>`).join("")}</div>
+    <section class="card" id="examcard">
+      <h2>模擬測驗</h2>
+      <p class="small muted">可選 FIT 兩個考科（兩科各半、再平均分配到各章），或單一科目（平均分配到該科各章）。題數與時間請依你報考的簡章自行選擇；本 App 不推測官方題數。作答中不顯示答案，交卷後才看成績與解析，時間到自動交卷。<b>合格標準：答對 70%</b>（未作答計為答錯）。</p>
+      <div class="radios" role="radiogroup" aria-label="測驗範圍">${[["fit1", EXAM_SETS.fit1.name], ["fit2", EXAM_SETS.fit2.name]].concat(SUBJECTS.map((s) => [s.key, s.name + "（整科）"])).map(([k, n], i) => `<label><input type="radio" name="ex-subj" value="${k}" ${(ui.examPick ? ui.examPick === k : i === 0) ? "checked" : ""}> ${esc(n)}</label>`).join("")}</div>
       <div class="row">
         <label class="field" for="ex-count">題數
-          <select id="ex-count">${[24, 36, 50, 60].map((n) => `<option value="${n}" ${n === 50 ? "selected" : ""}>${n} 題</option>`).join("")}</select>
+          <select id="ex-count">${[24, 36, 50, 60, 80, 100].map((n) => `<option value="${n}" ${n === 50 ? "selected" : ""}>${n} 題</option>`).join("")}</select>
         </label>
         <label class="field" for="ex-time">時間
-          <select id="ex-time">${[[0, "不限時"], [30, "30 分鐘"], [45, "45 分鐘"], [60, "60 分鐘"], [90, "90 分鐘"]].map(([v, l]) => `<option value="${v}" ${v === 60 ? "selected" : ""}>${l}</option>`).join("")}</select>
+          <select id="ex-time">${[[0, "不限時"], [30, "30 分鐘"], [45, "45 分鐘"], [60, "60 分鐘"], [90, "90 分鐘"], [120, "120 分鐘"]].map(([v, l]) => `<option value="${v}" ${v === 60 ? "selected" : ""}>${l}</option>`).join("")}</select>
         </label>
         <span class="spacer"></span>
         <button class="btn primary" data-act="examstart" style="align-self:end">開始模擬測驗</button>
@@ -6782,6 +6992,19 @@ function viewPracticeSetup() {
       </tbody></table></div>` : ""}
     </section>
     <section class="card">
+      <h2>計算題專區</h2>
+      <p class="small muted">集中練習需要計算的題目（折舊、每股盈餘、權益法、外幣、比率、存款乘數、CAPM 等），從所選科目的計算題中隨機抽題。</p>
+      <div class="checks" role="group" aria-label="計算題科目">${["acc", "mb"].map((k) => { const sb = SUBJECTS.find((x) => x.key === k); return `<label><input type="checkbox" id="cp-${k}" checked> ${sb.name}（${calcKeys([k]).length}）</label>`; }).join("")}</div>
+      <div class="row">
+        <label class="field" for="cp-count">題數
+          <select id="cp-count">${[10, 20, 30, 50].map((n) => `<option value="${n}" ${n === 20 ? "selected" : ""}>${n} 題</option>`).join("")}</select>
+        </label>
+        <span class="spacer"></span>
+        <button class="btn primary" data-act="startcalc" style="align-self:end">開始計算題練習</button>
+      </div>
+      <p class="small" id="cp-msg" role="status"></p>
+    </section>
+    <section class="card">
       <h2>只練錯題</h2>
       <p class="small muted">目前錯題共 <b>${wrongTotal}</b> 題，以隨機順序出題。</p>
       <div class="checks" role="group" aria-label="只練錯題的科目">${checks("wp")}</div>
@@ -6790,6 +7013,7 @@ function viewPracticeSetup() {
     </section>
     <p class="syncnote" data-sync>${syncText()}</p>`;
   window.scrollTo(0, 0);
+  if (ui.examPick) { ui.examPick = null; const ec = document.getElementById("examcard"); if (ec) ec.scrollIntoView(); }
 }
 
 function sessPerm(key, n) {
@@ -6830,8 +7054,8 @@ function viewSession() {
     </section>
     <section class="card" style="--subj:${ch.subject.color}">
       <div class="row small"><span class="chip self">自編練習題</span><a href="#ch-${ch.id}" style="color:${ch.subject.color}">${ch.subject.name}・${esc(ch.title)}</a>
-        ${s.mode !== "random" && w ? `<span class="chip">答錯 ${w.n} 次</span>` : ""}</div>
-      <p style="font-weight:500">${esc(q.q)}</p>
+        ${s.mode !== "random" && w ? wrongStatus(w) : ""}</div>
+      ${ctxFor(ch, q)}<p style="font-weight:500">${esc(q.q)}</p>
       <div class="opts">${opts}</div>
       ${done ? `<div class="explain"><p class="verdict ${chosen === q.a ? "ok" : "no"}">${chosen === q.a ? "答對了" : "答錯了"}　答案：(${KEYS[ansPos]}) ${esc(q.o[q.a])}</p><p>${esc(q.e)}</p>
         ${chosen === q.a && s.mode !== "random" ? `<p class="small muted">已從錯題清單移除。</p>` : ""}${chosen !== q.a ? `<p class="small muted">已加入錯題清單。</p>` : ""}</div>` : ""}
@@ -6871,13 +7095,34 @@ function viewSessResult() {
     ${wrongs.length ? `<h2>本次答錯的題目</h2>` + wrongs.map((k) => { const { ch, q } = qOf(k); return `
       <section class="card" style="--subj:${ch.subject.color}">
         <p class="small"><a href="#ch-${ch.id}" style="color:${ch.subject.color}">${ch.subject.name}・${esc(ch.title)}</a></p>
-        <p style="font-weight:500">${esc(q.q)}</p>
+        ${ctxFor(ch, q)}<p style="font-weight:500">${esc(q.q)}</p>
         <p class="small">你的答案：${esc(q.o[s.answers[k]])}</p>
         <div class="explain"><p class="verdict ok">正確答案：${esc(q.o[q.a])}</p><p>${esc(q.e)}</p></div>
       </section>`; }).join("") : `<div class="card empty">${st.answered ? "本次全部答對。" : "本次沒有作答。"}</div>`}`;
   window.scrollTo(0, 0);
 }
 
+const DAY_MS = 86400000;
+function dayStart(t) { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+function dueKeys(subjKeys) {
+  const now = Date.now(); const out = [];
+  Object.keys(state.wrong).forEach((k) => { const x = qOf(k); if (x && (!subjKeys || subjKeys.includes(x.ch.subject.key)) && (state.wrong[k].due || 0) <= now) out.push(k); });
+  Object.keys(state.review || {}).forEach((k) => { const x = qOf(k); if (x && (!subjKeys || subjKeys.includes(x.ch.subject.key)) && state.review[k].due <= now && !state.wrong[k]) out.push(k); });
+  return out;
+}
+function fmtMD(t) { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; }
+function ctxFor(ch, q) {
+  const i = ch.quiz.indexOf(q);
+  if (i <= 0 || !/^(承上|同上)/.test(q.q)) return "";
+  const chain = []; let j = i - 1;
+  while (j >= 0 && chain.length < 3) { chain.unshift(ch.quiz[j].q); if (!/^(承上|同上)/.test(ch.quiz[j].q)) break; j--; }
+  return `<p class="ctx small">前題：${chain.map(esc).join("<br>")}</p>`;
+}
+function wrongStatus(w) {
+  const now = Date.now();
+  if (!w.streak) return `<span class="chip">答錯 ${w.n} 次</span>`;
+  return (w.due || 0) <= now ? `<span class="chip pass">已答對 1 次・今天到期，再答對 1 次即熟悉</span>` : `<span class="chip">已答對 1 次・${fmtMD(w.due)} 到期再練</span>`;
+}
 function recordAnswer(key, i) {
   const q = qOf(key).q;
   state.att = state.att || {};
@@ -6888,8 +7133,23 @@ function recordAnswer(key, i) {
   d.n++; if (i === q.a) d.ok++;
   const days = Object.keys(state.daily).sort();
   if (days.length > 90) days.slice(0, days.length - 90).forEach((k) => delete state.daily[k]);
-  if (i === q.a) { if (state.wrong[key]) delete state.wrong[key]; }
-  else { const w = state.wrong[key]; state.wrong[key] = { n: (w ? w.n : 0) + 1, chosen: i, last: Date.now() }; }
+  const now = Date.now(), today0 = dayStart(now);
+  if (i === q.a) {
+    const w = state.wrong[key];
+    if (w) {
+      if ((w.due || 0) <= now) {
+        w.streak = (w.streak || 0) + 1; w.lastOk = now;
+        if (w.streak >= 2) { delete state.wrong[key]; state.review = state.review || {}; state.review[key] = { stage: 1, due: today0 + 3 * DAY_MS }; }
+        else w.due = today0 + DAY_MS;
+      }
+    } else if (state.review && state.review[key] && state.review[key].due <= now) {
+      const r = state.review[key];
+      if (r.stage >= 2) delete state.review[key]; else { r.stage = 2; r.due = today0 + 7 * DAY_MS; }
+    }
+  } else {
+    const w = state.wrong[key]; state.wrong[key] = { n: (w ? w.n : 0) + 1, chosen: i, last: now, streak: 0, due: 0 };
+    if (state.review) delete state.review[key];
+  }
 }
 
 function selectedSubjects(prefix) { return SUBJECTS.map((s) => s.key).filter((k) => { const el = document.getElementById(`${prefix}-${k}`); return el && el.checked; }); }
@@ -6916,10 +7176,16 @@ function buildExamKeys(sub, count) {
 }
 
 function startExam(subKey, count, minutes) {
-  const sub = SUBJECTS.find((s) => s.key === subKey);
-  const keys = buildExamKeys(sub, count);
+  const set = examSet(subKey);
+  let keys;
+  if (set.subs.length === 1) keys = buildExamKeys(set.subs[0], count);
+  else {
+    const per = set.subs.map(() => Math.floor(count / set.subs.length)); let extra = count - per.reduce((a, b) => a + b, 0);
+    shuffleArr(per.map((_, i) => i)).forEach((i) => { if (extra > 0) { per[i]++; extra--; } });
+    keys = shuffleArr(set.subs.flatMap((sb, i) => buildExamKeys(sb, per[i])));
+  }
   ui.exam = {
-    subject: subKey, title: `${sub.name}・整科模擬測驗`, keys, idx: 0, answers: {}, perm: {},
+    subject: set.key, title: set.subs.length > 1 ? `${set.name}・模擬測驗` : `${set.name}・整科模擬測驗`, keys, idx: 0, answers: {}, perm: {},
     startedAt: Date.now(), limitMin: minutes, deadline: minutes ? Date.now() + minutes * 60000 : null, done: false, confirm: false,
   };
   saveExam();
@@ -6940,7 +7206,7 @@ function submitExam(auto) {
   x.done = true; x.auto = !!auto; x.submittedAt = Date.now();
   x.used = Math.round((Math.min(x.submittedAt, x.deadline || x.submittedAt) - x.startedAt) / 1000);
   x.right = right; x.score = Math.round((right / x.keys.length) * 100);
-  state.exams = (state.exams || []).concat([{ at: x.submittedAt, name: SUBJECTS.find((s) => s.key === x.subject).name, right, total: x.keys.length, score: x.score, used: x.used }]).slice(-20);
+  state.exams = (state.exams || []).concat([{ at: x.submittedAt, name: examSet(x.subject).name, right, total: x.keys.length, score: x.score, used: x.used }]).slice(-20);
   persist(); saveExam();
 }
 
@@ -6966,7 +7232,7 @@ function viewExam() {
     </section>
     <section class="card" style="--subj:${ch.subject.color}">
       <div class="row small"><span class="chip self">自編練習題</span><span class="muted">第 ${ch.no} 章・${esc(ch.title)}</span></div>
-      <p style="font-weight:500">${esc(q.q)}</p>
+      ${ctxFor(ch, q)}<p style="font-weight:500">${esc(q.q)}</p>
       <div class="opts">${perm.map((k, pos) => `<button class="opt ${chosen === k ? "pick" : ""}" data-act="expick" data-i="${k}" aria-pressed="${chosen === k}"><b>(${KEYS[pos]})</b><span>${esc(q.o[k])}</span></button>`).join("")}</div>
       <p class="small muted">交卷前可以更改答案；作答中不顯示對錯。</p>
     </section>
@@ -6994,7 +7260,7 @@ function viewExam() {
 
 function viewExamResult() {
   const x = ui.exam;
-  const sub = SUBJECTS.find((s) => s.key === x.subject);
+  const set = examSet(x.subject); const multi = set.subs.length > 1;
   const byCh = new Map();
   x.keys.forEach((k) => { const { ch, q } = qOf(k); const b = byCh.get(ch.id) || { ch, t: 0, r: 0 }; b.t++; if (x.answers[k] === q.a) b.r++; byCh.set(ch.id, b); });
   const wrongs = x.keys.filter((k) => x.answers[k] !== qOf(k).q.a);
@@ -7019,13 +7285,14 @@ function viewExamResult() {
     <section class="card">
       <h2>各章成績</h2>
       <div class="tablewrap"><table class="mini"><thead><tr><th>章節</th><th>答對</th><th>正確率</th></tr></thead><tbody>
-        ${sub.chapters.filter((c) => byCh.has(c.id)).map((c) => { const b = byCh.get(c.id); return `<tr><td><a href="#ch-${c.id}">第 ${c.no} 章 ${esc(c.title)}</a></td><td class="num">${b.r}/${b.t}</td><td class="num">${Math.round((b.r / b.t) * 100)}%</td></tr>`; }).join("")}
+        ${multi ? set.subs.map((sb) => { let t = 0, r = 0; byCh.forEach((b) => { if (b.ch.subject.key === sb.key) { t += b.t; r += b.r; } }); return t ? `<tr><td><b>${sb.name}（小計）</b></td><td class="num">${r}/${t}</td><td class="num">${Math.round((r / t) * 100)}%</td></tr>` : ""; }).join("") : ""}
+        ${set.subs.flatMap((sb) => sb.chapters).map((c) => CHAPTERS.get(c.id)).filter((c) => byCh.has(c.id)).map((c) => { const b = byCh.get(c.id); return `<tr><td><a href="#ch-${c.id}">${multi ? c.subject.name + "・" : ""}第 ${c.no} 章 ${esc(c.title)}</a></td><td class="num">${b.r}/${b.t}</td><td class="num">${Math.round((b.r / b.t) * 100)}%</td></tr>`; }).join("")}
       </tbody></table></div>
     </section>
     ${wrongs.length ? `<h2>答錯與未作答的題目</h2>` + wrongs.map((k) => { const { ch, q } = qOf(k); const c = x.answers[k]; return `
       <section class="card" style="--subj:${ch.subject.color}">
         <p class="small"><a href="#ch-${ch.id}" style="color:${ch.subject.color}">第 ${ch.no} 章・${esc(ch.title)}</a></p>
-        <p style="font-weight:500">${esc(q.q)}</p>
+        ${ctxFor(ch, q)}<p style="font-weight:500">${esc(q.q)}</p>
         <p class="small">你的答案：${c === undefined ? "（未作答）" : esc(q.o[c])}</p>
         <div class="explain"><p class="verdict ok">正確答案：${esc(q.o[q.a])}</p><p>${esc(q.e)}</p></div>
       </section>`; }).join("") : `<div class="card empty">全部答對！</div>`}`;
@@ -7124,6 +7391,8 @@ function planHtml() {
     ${list}
     <p class="remind ${done ? "done" : "todo"}" role="status">${done ? "✓ " : "⏰ "}${msg}</p>
     <p class="small muted" style="margin:0">尚未答對 ${rq.left}／${rq.total} 題，依距離最近一場考試的 ${days} 天平均，建議每天練 ${goal} 題（每日提醒時間 ${esc(pl.remind || "20:00")}）。</p>
+    ${(() => { const dn = dueKeys(null).length; return dn ? `<div class="row"><span class="small">另有 <b>${dn}</b> 題錯題今天到期，建議優先複習。</span><button class="btn sm" data-act="startdue">開始到期複習</button></div>` : ""; })()}
+    <div class="row"><span class="small muted">模擬考：</span><button class="btn sm" data-act="examquick" data-v="fit1">FIT 考科 I</button><button class="btn sm" data-act="examquick" data-v="fit2">FIT 考科 II</button></div>
     <div class="row">
       ${!done ? `<a class="btn primary sm" href="#practice">開始今天的複習</a>` : ""}
       <button class="btn sm" data-act="planics">加入手機行事曆提醒</button>
@@ -7132,6 +7401,44 @@ function planHtml() {
     </div>
     <p class="small" id="plan-msg" role="status"></p>
   </section>`;
+}
+function searchBoxHtml(v) {
+  return `<form class="searchbox" role="search">
+      <label class="sr-only" for="q-search">搜尋</label>
+      <input type="search" id="q-search" placeholder="搜尋重點、記憶卡、題目" value="${esc(v)}" autocomplete="off">
+      <button class="btn primary" type="button" data-act="dosearch">搜尋</button>
+    </form>`;
+}
+function hl(text, terms) {
+  let h = esc(text);
+  terms.forEach((t) => { const et = esc(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); if (et) h = h.replace(new RegExp(et, "gi"), (m) => `<mark>${m}</mark>`); });
+  return h;
+}
+function viewSearch(q) {
+  const terms = q.trim().split(/\s+/).filter(Boolean).slice(0, 5);
+  const norm = (x) => String(x).toLowerCase();
+  const hit = (txt) => { const t = norm(txt); return terms.every((w) => t.includes(norm(w))); };
+  const pts = [], cards = [], qs = [];
+  if (terms.length) CHAPTERS.forEach((c) => {
+    SECTIONS.forEach(([k, lab]) => c[k].forEach((x) => { if (hit(x.t)) pts.push({ c, lab, x }); }));
+    c.cards.forEach(([f, b]) => { if (hit(f + " " + b)) cards.push({ c, f, b }); });
+    c.quiz.forEach((x) => { if (hit(x.q + " " + x.o.join(" ") + " " + x.e)) qs.push({ c, x }); });
+  });
+  const LIM = 40;
+  const where = (c) => `<a href="#ch-${c.id}">${c.subject.name}・第 ${c.no} 章 ${esc(c.title)}</a>`;
+  const block = (title, arr, fn) => `<section class="card"><h2>${title}（${arr.length}）</h2>${arr.length ? `<div class="sresults">${arr.slice(0, LIM).map(fn).join("")}</div>${arr.length > LIM ? `<p class="small muted">只顯示前 ${LIM} 筆，請加上更多關鍵字縮小範圍。</p>` : ""}` : `<p class="small muted" style="margin:0">沒有符合的${title}。</p>`}</section>`;
+  $app.innerHTML = `
+    <p class="crumb"><a href="#home">科目</a> › 搜尋</p>
+    <h1>搜尋</h1>
+    ${searchBoxHtml(q)}
+    ${!terms.length ? `<p class="muted">輸入關鍵字後按「搜尋」；可用空白分隔多個關鍵字（全部都要符合）。</p>` : `
+    <p class="small muted">「${esc(terms.join(" "))}」共找到重點 ${pts.length}、記憶卡 ${cards.length}、題目 ${qs.length} 筆。</p>
+    ${block("重點", pts, (r) => `<div class="sres"><p class="small">${where(r.c)}　<span class="muted">${r.lab}</span></p><p>${hl(r.x.t, terms)}</p></div>`)}
+    ${block("記憶卡", cards, (r) => `<div class="sres"><p class="small">${where(r.c)}</p><p><b>${hl(r.f, terms)}</b><br>${hl(r.b, terms)}</p></div>`)}
+    ${block("題目", qs, (r) => `<div class="sres"><p class="small">${where(r.c)}</p>${ctxFor(r.c, r.x)}<p>${hl(r.x.q, terms)}</p><details><summary class="small">看答案與解析</summary><p class="small"><b>答案：</b>${hl(r.x.o[r.x.a], terms)}<br>${hl(r.x.e, terms)}</p></details></div>`)}`}
+    <p class="syncnote" data-sync>${syncText()}</p>`;
+  window.scrollTo(0, 0);
+  const inp = document.getElementById("q-search"); if (inp && !terms.length) inp.focus();
 }
 function viewPlan() {
   $app.innerHTML = `
@@ -7386,6 +7693,15 @@ document.addEventListener("click", (e) => {
     startSess("wrong", shuffleArr(keys), `只練錯題（${subjNames(subj)}）`);
     return;
   }
+  if (act === "startdue") { const k = dueKeys(null); if (!k.length) return; startSess("due", shuffleArr(k), "今天到期的複習"); return; }
+  if (act === "startcalc") {
+    const subs = ["acc", "mb"].filter((k) => { const el = document.getElementById("cp-" + k); return el && el.checked; });
+    const pool = calcKeys(subs); const n = Number(document.getElementById("cp-count").value) || 20; const msg = document.getElementById("cp-msg");
+    if (!pool.length) { if (msg) msg.textContent = "請至少選一個科目。"; return; }
+    startSess("calc", shuffleArr(pool).slice(0, n), `計算題專區（${subs.map((k) => SUBJECTS.find((x) => x.key === k).name).join("、")}）`); return;
+  }
+  if (act === "examquick") { ui.examPick = el.dataset.v; location.hash = "practice"; return; }
+  if (act === "dosearch") { const v = (document.getElementById("q-search") || {}).value || ""; if (v.trim()) location.hash = "search?q=" + encodeURIComponent(v.trim()); return; }
   if (act === "startwrong") { startSess("wrong", shuffleArr(wrongKeys(SUBJECTS.map((s) => s.key))), "只練錯題（全部科目）"); return; }
   if (act === "sanswer") {
     const s = ui.sess; if (!s) return;
