@@ -39,8 +39,9 @@ if ("serviceWorker" in navigator) {
 </html>
 `;
 fs.writeFileSync(path.join(dir, "index.html"), html);
-const version = crypto.createHash("sha256").update(html).digest("hex").slice(0, 12);
-const sw = fs.readFileSync(path.join(dir, "sw.template.js"), "utf8").replace("__VERSION__", version);
+const tpl = fs.readFileSync(path.join(dir, "sw.template.js"), "utf8");
+const version = crypto.createHash("sha256").update(html).update(tpl).digest("hex").slice(0, 12);
+const sw = tpl.replace("__VERSION__", version);
 fs.writeFileSync(path.join(dir, "sw.js"), sw);
 fs.writeFileSync(path.join(dir, ".nojekyll"), "");
 console.log(`built review-app/pwa (version ${version})`);
