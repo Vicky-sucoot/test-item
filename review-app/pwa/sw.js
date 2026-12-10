@@ -1,7 +1,7 @@
 // FIT重點複習：離線快取
 // 頁面採「網路優先」：連網時拿最新版；離線、網路太慢（逾時）或網站回傳錯誤時，改用上次存下的正常版本。
 // 只有確認是本 App 的正常頁面（HTTP 200 且含 App 標記）才會覆蓋離線版本，避免錯誤頁或 Wi‑Fi 登入頁取代離線版。
-const CACHE = "review-app-1568a999b3b9";
+const CACHE = "review-app-d49ab6c924de";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png"];
 const FONT_CACHE = "review-app-fonts";
 const APP_MARK = "FIT重點複習";

@@ -93,6 +93,11 @@ mark { background: var(--pending-soft); color: inherit; border-radius: 3px; padd
 .aboutin { display: grid; gap: 12px; }
 .aboutin .card { border: 0; padding: 12px 0 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
 .plist .btn { white-space: nowrap; flex: none; }
+.cardwrap { display: grid; gap: 6px; margin-bottom: 12px; }
+.ckbtns { display: flex; gap: 8px; justify-content: center; }
+.ckbtns .btn.know { background: var(--good-soft); color: var(--good); border-color: var(--good); font-weight: 700; }
+.ckbtns .btn.dont { background: var(--bad-soft); color: var(--bad); border-color: var(--bad); font-weight: 700; }
+.warm { border-top: 4px solid var(--accent); }
 .ckrow { display: inline-flex; gap: 6px; flex-wrap: wrap; }
 .issue { color: var(--bad); }
 .issueform { display: grid; gap: 6px; width: 100%; }
@@ -6534,7 +6539,7 @@ const SECTIONS = [["core", "核心觀念"], ["exam", "常考重點"], ["confuse"
 
 // ============ 保存：登入 claude.ai 時存到個人帳號；否則存在本瀏覽器 ============
 const LS_KEY = "four-subject-review-v1";
-const empty = () => ({ v: 1, saved: {}, wrong: {}, review: {}, checks: {}, issues: {}, done: {}, att: {}, exams: [], daily: {}, updatedAt: 0 });
+const empty = () => ({ v: 1, saved: {}, wrong: {}, review: {}, checks: {}, issues: {}, cardk: {}, warm: {}, done: {}, att: {}, exams: [], daily: {}, updatedAt: 0 });
 let state = empty();
 const cloud = { ref: null, status: "local" };
 let saveTimer = null, saving = false, again = false;
@@ -6601,6 +6606,7 @@ function importState(file) {
   r.onerror = () => { if (msg) msg.textContent = "讀取檔案失敗。"; };
   r.readAsText(file);
 }
+document.addEventListener("visibilitychange", () => { if (document.hidden) { flushExamTime(); if (ui.exam && !ui.exam.done) saveExam(); } else if ((location.hash || "") === "#exam" && ui.exam && !ui.exam.done && !ui.exam.cur) { ui.exam.cur = { key: ui.exam.keys[ui.exam.idx], t: Date.now() }; } });
 document.addEventListener("submit", (e) => { if (e.target && e.target.classList && e.target.classList.contains("searchbox")) { e.preventDefault(); const v = (document.getElementById("q-search") || {}).value || ""; if (v.trim()) location.hash = "search?q=" + encodeURIComponent(v.trim()); } });
 document.addEventListener("change", (e) => { if (e.target && e.target.id === "importfile" && e.target.files && e.target.files[0]) { importState(e.target.files[0]); e.target.value = ""; } });
 function syncText() {
@@ -6617,7 +6623,7 @@ function showSync() { document.querySelectorAll("[data-sync]").forEach((el) => (
 const $app = document.getElementById("app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const KEYS = ["A", "B", "C", "D"];
-let ui = { tab: "points", flipped: {}, answers: {}, perm: {}, unsure: {} };
+let ui = { tab: "points", flipped: {}, answers: {}, perm: {}, unsure: {}, cardOnly: {} };
 
 function fmtYMD(t) { const d = new Date(t); const p2 = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}/${p2(d.getMonth() + 1)}/${p2(d.getDate())}`; }
 function checkOf(id, p) { const c = (state.checks || {})[id]; return c ? fmtYMD(c.at) : (p.checked || ""); }
@@ -6637,6 +6643,26 @@ function rerenderPoint(id) {
   document.querySelectorAll(`.point[data-pid="${id}"]`).forEach((el) => { const t = document.createElement("div"); t.innerHTML = pointHtml(ch, sec, Number(i), ch[sec][i]); el.replaceWith(t.firstElementChild); });
 }
 function regPoints() { const out = []; CHAPTERS.forEach((c) => SECTIONS.forEach(([k]) => c[k].forEach((p, i) => { if (p.reg && p.reg.length) out.push({ id: `${c.id}:${k}:${i}`, c, sec: k, p }); }))); return out; }
+function cardStats(ch) { const m = state.cardk || {}; let know = 0, dont = 0; ch.cards.forEach((_, i) => { const v = m[`${ch.id}:${i}`]; if (v === 1) know++; else if (v === 0) dont++; }); return { know, dont, none: ch.cards.length - know - dont }; }
+function cardHtml(ch, i, f, b, showWhere) {
+  const key = `${ch.id}:${i}`; const on = !!ui.flipped[key]; const v = (state.cardk || {})[key];
+  return `<div class="cardwrap" data-ck="${key}">${showWhere ? `<p class="small" style="margin:0 0 4px"><a href="#ch-${ch.id}">${ch.subject.name}・第 ${ch.no} 章 ${esc(ch.title)}</a></p>` : ""}<div class="flip ${on ? "on" : ""}"><button class="cardbtn" data-act="flip" data-k="${key}" aria-label="${on ? "答案：" + esc(b) : "問題：" + esc(f) + "，點擊翻面"}">
+        <div class="face front" aria-hidden="${on}"><span class="label">問題 ${i + 1}／${ch.cards.length}</span><span class="q">${esc(f)}</span><span class="small muted">點擊翻面</span></div>
+        <div class="face back" aria-hidden="${!on}"><span class="label">答案</span><span class="a">${esc(b)}</span></div>
+      </button></div>
+      <div class="ckbtns" role="group" aria-label="這張卡會不會"><button class="btn sm ${v === 1 ? "know" : ""}" data-act="cardk" data-k="${key}" data-v="1" aria-pressed="${v === 1}">✓ 會</button><button class="btn sm ${v === 0 ? "dont" : ""}" data-act="cardk" data-k="${key}" data-v="0" aria-pressed="${v === 0}">✗ 不會</button></div></div>`;
+}
+function dontCards(subjKeys) { const out = []; CHAPTERS.forEach((c) => { if (subjKeys && !subjKeys.includes(c.subject.key)) return; c.cards.forEach(([f, b], i) => { if ((state.cardk || {})[`${c.id}:${i}`] === 0) out.push({ c, i, f, b }); }); }); return out; }
+function viewDontCards() {
+  const all = dontCards(null);
+  $app.innerHTML = `
+    <p class="crumb"><a href="#practice">練習</a> › 不會的記憶卡</p>
+    <h1>不會的記憶卡</h1>
+    <p class="muted small">所有章節中標成「不會」的卡片共 <b>${all.length}</b> 張（隨機順序）。翻面後改標「會」，下次就不會出現在這裡。</p>
+    ${all.length ? shuffleArr(all).map((x) => cardHtml(x.c, x.i, x.f, x.b, true)).join("") : `<div class="card empty">目前沒有標成「不會」的卡片。到章節的「記憶卡」翻卡並標記。</div>`}
+    <p class="syncnote" data-sync>${syncText()}</p>`;
+  window.scrollTo(0, 0);
+}
 function pointHtml(ch, sec, i, p) {
   const id = `${ch.id}:${sec}:${i}`;
   const on = !!state.saved[id];
@@ -6676,14 +6702,15 @@ function progHtml(p, label = true) {
 let examTick = null;
 let planTick = null;
 function render() {
+  if ((location.hash || "") !== "#exam") { flushExamTime(); if (ui.exam && !ui.exam.done) saveExam(); }
   clearInterval(examTick); examTick = null;
   clearInterval(planTick); planTick = null;
   const h = (location.hash || "#plan").slice(1) || "plan";
-  const base = h.startsWith("ch-") || h.startsWith("search") ? "home" : h === "exam" ? "practice" : h === "about" ? "stats" : h === "cram" ? "plan" : h;
+  const base = h.startsWith("ch-") || h.startsWith("search") ? "home" : h === "exam" ? "practice" : h === "about" ? "stats" : h === "cram" ? "plan" : h === "cards" ? "practice" : h;
   document.querySelectorAll("#tabs a").forEach((a) => a.setAttribute("aria-current", a.getAttribute("href") === "#" + base ? "page" : "false"));
   if (h.startsWith("ch-")) return viewChapter(h.slice(3));
   if (h.startsWith("search")) { const m = h.match(/[?&]q=([^&]*)/); let q = ""; try { q = m ? decodeURIComponent(m[1]) : ""; } catch (e) { q = ""; } return viewSearch(q); }
-  ({ plan: viewPlan, cram: viewCram, home: viewHome, practice: viewPractice, exam: viewExam, saved: viewSaved, wrong: viewWrong, stats: viewStats, about: viewAboutRedirect }[h] || viewHome)();
+  ({ plan: viewPlan, cram: viewCram, cards: viewDontCards, home: viewHome, practice: viewPractice, exam: viewExam, saved: viewSaved, wrong: viewWrong, stats: viewStats, about: viewAboutRedirect }[h] || viewHome)();
   startPlanTick();
 }
 
@@ -6745,13 +6772,13 @@ function viewChapter(id) {
     body = SECTIONS.map(([k, label]) => `
       <section class="sec"><h3>${label}</h3>${ch[k].map((p, i) => pointHtml(ch, k, i, p)).join("")}</section>`).join("");
   } else if (tab === "cards") {
-    body = `<p class="small muted">點卡片翻面；共 ${ch.cards.length} 張。</p>` + ch.cards.map(([f, b], i) => {
-      const key = `${ch.id}:${i}`; const on = !!ui.flipped[key];
-      return `<div class="flip ${on ? "on" : ""}"><button class="cardbtn" data-act="flip" data-k="${key}" aria-label="${on ? "答案：" + esc(b) : "問題：" + esc(f) + "，點擊翻面"}">
-        <div class="face front" aria-hidden="${on}"><span class="label">問題 ${i + 1}／${ch.cards.length}</span><span class="q">${esc(f)}</span><span class="small muted">點擊翻面</span></div>
-        <div class="face back" aria-hidden="${!on}"><span class="label">答案</span><span class="a">${esc(b)}</span></div>
-      </button></div>`;
-    }).join("") + `<div class="row"><button class="btn sm" data-act="flipall" data-ch="${ch.id}">全部翻回正面</button></div>`;
+    const ck = cardStats(ch); const only = !!ui.cardOnly[ch.id];
+    const list = ch.cards.map((c, i) => [c, i]).filter(([, i]) => !only || (state.cardk || {})[`${ch.id}:${i}`] === 0);
+    body = `<div class="row small"><span class="chip pass">會 ${ck.know}</span><span class="chip fail">不會 ${ck.dont}</span><span class="chip">未標記 ${ck.none}</span><span class="spacer"></span>
+        <button class="btn sm" data-act="cardonly" data-ch="${ch.id}" aria-pressed="${only}" ${ck.dont || only ? "" : "disabled"}>${only ? "顯示全部卡片" : `只看不會（${ck.dont}）`}</button></div>
+      <p class="small muted">點卡片翻面，翻面後標記「會」或「不會」；標成不會的卡可集中複習（「練習」頁也能跨章複習）。</p>` +
+      (list.length ? list.map(([[f, b], i]) => cardHtml(ch, i, f, b)).join("") : `<div class="empty">這一章沒有標成「不會」的卡片了。</div>`) +
+      `<div class="row"><button class="btn sm" data-act="flipall" data-ch="${ch.id}">全部翻回正面</button></div>`;
   } else {
     body = `<p class="note small">以下為自行編寫的練習題，<b>非歷屆真題</b>。法規題的解析未引用條號，條文待核對。</p>` +
       `<p class="progress small" id="qsum" aria-live="polite">${quizSummary(ch)}</p><div id="qverdict">${quizVerdict(ch)}</div>` +
@@ -6870,6 +6897,9 @@ function aboutHtml() {
         <li><b>法規核對</b>：法規重點下方可按「我已核對」記錄核對日期，或「回報有誤」寫下說明；「統計」頁顯示核對進度與回報清單。</li>
         <li><b>不確定標記</b>：作答前可按「🤔 不確定（猜的）」，即使答對也會排入間隔複習（隔天到期確認）。</li>
         <li><b>考前衝刺</b>：距離最近一場考試 7 天內，「倒數」頁自動出現衝刺建議（到期錯題、最弱章節、考前重點、速讀清單）；考前一天提醒只看速讀清單。</li>
+        <li><b>記憶卡會／不會</b>：翻卡後標記「會」或「不會」，章節可「只看不會」，「練習」頁可跨章複習不會的卡。</li>
+        <li><b>每日 5 題暖身</b>：「倒數」頁每天一組 5 題，到期錯題優先，再從最弱章節與尚未答對的題目補足。</li>
+        <li><b>作答時間分析</b>：模擬測驗記錄每題停留時間，結果頁顯示平均每題秒數、各科平均與最耗時的題目。</li>
         <li><b>搜尋</b>：「科目」頁上方輸入關鍵字，可同時搜尋所有章節的重點、記憶卡與題目。</li>
         <li><b>考試倒數與複習提醒</b>：第一頁「倒數」可輸入考試日期與時間（可新增多天），顯示倒數（天、小時、分），並依尚未答對的題數與剩餘天數算出每日建議題數；可下載行事曆檔，加入手機行事曆後會在考前每天提醒複習，並在考前一天與考前 2 小時提醒。</li>
         <li><b>備份學習紀錄</b>：「統計」頁下方可匯出學習紀錄備份檔，換手機或清除瀏覽器資料後再匯入還原。</li>
@@ -6921,7 +6951,7 @@ function viewAboutRedirect() { ui.openAbout = true; location.replace("#stats"); 
 // ============ 跨章節練習與只練錯題 ============
 const SESS_KEY = LS_KEY + "-session";
 const PREF_KEY = LS_KEY + "-practice-prefs";
-const MODE_LABEL = { random: "跨章節隨機練習", wrong: "只練錯題", retry: "重練本次答錯的題目", due: "到期複習", calc: "計算題專區" };
+const MODE_LABEL = { random: "跨章節隨機練習", wrong: "只練錯題", retry: "重練本次答錯的題目", due: "到期複習", calc: "計算題專區", warm: "每日 5 題暖身" };
 function shuffleArr(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function qOf(key) { const [cid, i] = String(key).split(":"); const ch = CHAPTERS.get(cid); const q = ch && ch.quiz[Number(i)]; return q ? { ch, q, i: Number(i) } : null; }
 function poolKeys(subjKeys) { const out = []; SUBJECTS.forEach((s) => { if (subjKeys.includes(s.key)) s.chapters.forEach((c) => c.quiz.forEach((_, i) => out.push(`${c.id}:${i}`))); }); return out; }
@@ -6996,6 +7026,7 @@ function viewPracticeSetup() {
         ${state.exams.slice(-5).reverse().map((x) => `<tr><td class="num">${fmtDate(x.at)}</td><td>${esc(x.name)}</td><td class="num">${x.score} 分（${x.right}/${x.total}） ${passChip(x.right, x.total)}</td><td class="num">${fmtDur(x.used)}</td></tr>`).join("")}
       </tbody></table></div>` : ""}
     </section>
+    ${(() => { const n = dontCards(null).length; return `<section class="card"><div class="row"><h2>不會的記憶卡</h2><span class="spacer"></span>${n ? `<a class="btn primary" href="#cards">複習（${n} 張）</a>` : `<span class="small muted">目前 0 張</span>`}</div><p class="small muted" style="margin:0">在章節「記憶卡」翻面後標記「不會」的卡片，會集中在這裡跨章節複習。</p></section>`; })()}
     <section class="card">
       <h2>計算題專區</h2>
       <p class="small muted">集中練習需要計算的題目（折舊、每股盈餘、權益法、外幣、比率、存款乘數、CAPM 等），從所選科目的計算題中隨機抽題。</p>
@@ -7077,6 +7108,7 @@ function viewSession() {
 function viewSessResult() {
   const s = ui.sess;
   const st = sessStats();
+  if (s.mode === "warm" && st.answered) { state.warm = state.warm || {}; const dk = dayKey(Date.now()); const prev = state.warm[dk]; if (!prev || st.answered >= prev.n) { state.warm[dk] = { n: st.answered, right: st.right }; const ks = Object.keys(state.warm).sort(); if (ks.length > 60) ks.slice(0, ks.length - 60).forEach((k) => delete state.warm[k]); persist(); } }
   const by = {};
   s.keys.forEach((k) => { const c = s.answers[k]; if (c === undefined) return; const { ch, q } = qOf(k); const b = by[ch.subject.key] || (by[ch.subject.key] = { name: ch.subject.name, t: 0, r: 0 }); b.t++; if (c === q.a) b.r++; });
   const wrongs = s.keys.filter((k) => s.answers[k] !== undefined && s.answers[k] !== qOf(k).q.a);
@@ -7206,8 +7238,39 @@ function startExam(subKey, count, minutes) {
 
 function examLeft() { const x = ui.exam; return x && x.deadline ? Math.max(0, Math.ceil((x.deadline - Date.now()) / 1000)) : null; }
 
+const EX_SEG_MAX = 5 * 60 * 1000;
+function examAvgSec(x) { const v = Object.values(x.tq || {}); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length / 1000) : null; }
+function examTimeHtml(x) {
+  const tq = x.tq || {}; const ks = x.keys.filter((k) => tq[k]);
+  if (!ks.length) return "";
+  const sec = (k) => Math.round(tq[k] / 1000);
+  const avg = (arr) => arr.length ? Math.round(arr.reduce((a, k) => a + tq[k], 0) / arr.length / 1000) : null;
+  const ok = ks.filter((k) => x.answers[k] === qOf(k).q.a), ng = ks.filter((k) => x.answers[k] !== qOf(k).q.a);
+  const limitAvg = x.limitMin ? Math.round((x.limitMin * 60) / x.keys.length) : null;
+  const bySub = {}; ks.forEach((k) => { const sk = qOf(k).ch.subject; (bySub[sk.key] = bySub[sk.key] || { name: sk.name, ks: [] }).ks.push(k); });
+  const slow = ks.slice().sort((a, b) => tq[b] - tq[a]).slice(0, 5);
+  const fmtS = (n) => n === null ? "—" : n >= 60 ? `${Math.floor(n / 60)} 分 ${n % 60} 秒` : `${n} 秒`;
+  return `<section class="card">
+      <h2>作答時間分析</h2>
+      <div class="stats3">
+        <div class="stat"><b>${fmtS(avg(ks))}</b><span>平均每題</span></div>
+        <div class="stat"><b>${fmtS(avg(ok))}</b><span>答對題平均</span></div>
+        <div class="stat"><b>${fmtS(avg(ng))}</b><span>答錯／未答平均</span></div>
+      </div>
+      <p class="small muted" style="margin:0">${limitAvg ? `本次限時平均每題可用 ${fmtS(limitAvg)}。` : ""}時間以每題畫面停留計算（離開畫面不計、單次最多計 5 分鐘）。</p>
+      ${Object.keys(bySub).length > 1 ? `<div class="tablewrap"><table class="mini"><thead><tr><th>科目</th><th>平均每題</th><th>正確率</th></tr></thead><tbody>${Object.values(bySub).map((b) => `<tr><td>${b.name}</td><td class="num">${fmtS(avg(b.ks))}</td><td class="num">${Math.round((b.ks.filter((k) => x.answers[k] === qOf(k).q.a).length / b.ks.length) * 100)}%</td></tr>`).join("")}</tbody></table></div>` : ""}
+      <h3 style="margin:4px 0 0;font-size:15px">最耗時的題目</h3>
+      <ul class="plist">${slow.map((k) => { const { ch, q } = qOf(k); const r = x.answers[k] === q.a; return `<li><span><span class="small"><a href="#ch-${ch.id}">${ch.subject.name}・第 ${ch.no} 章</a></span><br>${esc(q.q.length > 40 ? q.q.slice(0, 40) + "…" : q.q)}</span><span class="small" style="text-align:right;white-space:nowrap">${fmtS(sec(k))}<br><span class="chip ${r ? "pass" : "fail"}">${r ? "答對" : x.answers[k] === undefined ? "未答" : "答錯"}</span></span></li>`; }).join("")}</ul>
+    </section>`;
+}
+function flushExamTime() {
+  const x = ui.exam; if (!x || x.done || !x.cur) return;
+  const ms = Math.min(Math.max(0, Date.now() - x.cur.t), EX_SEG_MAX);
+  x.tq = x.tq || {}; x.tq[x.cur.key] = (x.tq[x.cur.key] || 0) + ms; x.cur = null;
+}
 function submitExam(auto) {
   const x = ui.exam; if (!x || x.done) return;
+  flushExamTime();
   let right = 0;
   x.keys.forEach((k) => {
     const c = x.answers[k];
@@ -7218,7 +7281,7 @@ function submitExam(auto) {
   x.done = true; x.auto = !!auto; x.submittedAt = Date.now();
   x.used = Math.round((Math.min(x.submittedAt, x.deadline || x.submittedAt) - x.startedAt) / 1000);
   x.right = right; x.score = Math.round((right / x.keys.length) * 100);
-  state.exams = (state.exams || []).concat([{ at: x.submittedAt, name: examSet(x.subject).name, right, total: x.keys.length, score: x.score, used: x.used }]).slice(-20);
+  state.exams = (state.exams || []).concat([{ at: x.submittedAt, name: examSet(x.subject).name, right, total: x.keys.length, score: x.score, used: x.used, avgSec: examAvgSec(x) }]).slice(-20);
   persist(); saveExam();
 }
 
@@ -7229,6 +7292,7 @@ function viewExam() {
   if (x.done) return viewExamResult();
   x.idx = Math.min(Math.max(x.idx, 0), x.keys.length - 1);
   const key = x.keys[x.idx];
+  flushExamTime(); x.cur = { key, t: Date.now() }; saveExam();
   const { ch, q } = qOf(key);
   if (!x.perm[key]) x.perm[key] = shuffleArr([...Array(q.o.length).keys()]);
   const perm = x.perm[key];
@@ -7295,6 +7359,7 @@ function viewExamResult() {
         <a class="btn" href="#practice">回練習</a>
       </div>
     </section>
+    ${examTimeHtml(x)}
     <section class="card">
       <h2>各章成績</h2>
       <div class="tablewrap"><table class="mini"><thead><tr><th>章節</th><th>答對</th><th>正確率</th></tr></thead><tbody>
@@ -7493,12 +7558,31 @@ function viewCram() {
     </section>`).join("")}`;
   window.scrollTo(0, 0);
 }
+function warmKeys(n) {
+  const picked = new Set(); const add = (k) => { if (picked.size < n && qOf(k)) picked.add(k); };
+  shuffleArr(dueKeys(null)).forEach(add);
+  const att = state.att || {};
+  weakChapters(5).forEach((x) => shuffleArr(x.c.quiz.map((_, i) => `${x.c.id}:${i}`).filter((k) => att[k] !== 1)).slice(0, 2).forEach(add));
+  if (picked.size < n) { const pool = []; CHAPTERS.forEach((c) => { if (c.subject.key === "pre") return; c.quiz.forEach((_, i) => { const k = `${c.id}:${i}`; if (att[k] !== 1) pool.push(k); }); }); shuffleArr(pool).forEach(add); }
+  if (picked.size < n) { const pool = []; CHAPTERS.forEach((c) => c.quiz.forEach((_, i) => pool.push(`${c.id}:${i}`))); shuffleArr(pool).forEach(add); }
+  return [...picked];
+}
+function warmHtml() {
+  const t = (state.warm || {})[dayKey(Date.now())];
+  if (t) return `<section class="card warm"><div class="row"><h2>每日 5 題暖身</h2><span class="spacer"></span><span class="chip ${t.right === t.n ? "pass" : ""}">今日完成 ${t.right}／${t.n}</span></div>
+    <p class="small muted" style="margin:0">今天的暖身已完成${t.right === t.n ? "，全對！" : "；答錯的題目已排入錯題複習。"}想多練可以再來一組。</p>
+    <div class="row"><button class="btn sm" data-act="startwarm">再來 5 題</button></div></section>`;
+  const dn = dueKeys(null).length;
+  return `<section class="card warm"><div class="row"><h2>每日 5 題暖身</h2><span class="spacer"></span><button class="btn primary" data-act="startwarm">開始</button></div>
+    <p class="small muted" style="margin:0">每天先做 5 題暖身：${dn ? `優先出今天到期的錯題（${dn} 題），` : ""}再從最弱的章節與還沒答對的題目補足。大約 3–5 分鐘。</p></section>`;
+}
 function viewPlan() {
   $app.innerHTML = `
     <section style="display:grid;gap:6px">
       <h1>考試倒數</h1>
       <p class="muted">設定考試日期與時間，掌握剩餘天數與每天該複習的題數。</p>
     </section>
+    ${warmHtml()}
     ${planHtml()}
     ${sprintHtml()}
     <div class="row"><a class="btn" href="#home">到科目列表讀重點</a><a class="btn" href="#practice">到練習頁出題</a></div>
@@ -7662,7 +7746,7 @@ function viewStats() {
           <div class="hbar" style="grid-template-columns: 9.5em 1fr auto">
             <span class="small">${fmtDate(x.at)} ${esc(x.name)}</span>
             <div class="track" role="img" aria-label="${x.score} 分"><i style="width:${x.score}%"></i></div>
-            <span class="num">${x.score} 分（${x.right}/${x.total}） ${passChip(x.right, x.total)}</span>
+            <span class="num">${x.score} 分（${x.right}/${x.total}）${x.avgSec ? `・每題 ${x.avgSec} 秒` : ""} ${passChip(x.right, x.total)}</span>
           </div>`).join("")}
         </div>` : `<div class="empty">還沒有模擬測驗紀錄。<a href="#practice">到「練習」頁開始整科模擬測驗</a>。</div>`}
     </section>
@@ -7730,6 +7814,16 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (act === "flip") { const k = el.dataset.k; ui.flipped[k] = !ui.flipped[k]; const box = el.closest(".flip"); box.classList.toggle("on", ui.flipped[k]); return; }
+  if (act === "cardk") {
+    const k = el.dataset.k; const v = Number(el.dataset.v); state.cardk = state.cardk || {};
+    if (state.cardk[k] === v) delete state.cardk[k]; else state.cardk[k] = v;
+    persist();
+    const w = el.closest(".cardwrap"); if (w) w.querySelectorAll("[data-act=cardk]").forEach((b) => { const on = state.cardk[k] === Number(b.dataset.v); b.setAttribute("aria-pressed", String(on)); b.classList.toggle(Number(b.dataset.v) ? "know" : "dont", on); });
+    const h = (location.hash || "");
+    if (h.startsWith("#ch-")) { const ch = CHAPTERS.get(h.slice(4)); const ck = ch && cardStats(ch); const row = document.querySelector("#app .row.small"); if (ck && row) { const chips = row.querySelectorAll(".chip"); if (chips.length >= 3) { chips[0].textContent = `會 ${ck.know}`; chips[1].textContent = `不會 ${ck.dont}`; chips[2].textContent = `未標記 ${ck.none}`; } const ob = row.querySelector("[data-act=cardonly]"); if (ob && !ui.cardOnly[ch.id]) { ob.textContent = `只看不會（${ck.dont}）`; ob.disabled = !ck.dont; } } }
+    return;
+  }
+  if (act === "cardonly") { const id = el.dataset.ch; ui.cardOnly[id] = !ui.cardOnly[id]; viewChapter(id); return; }
   if (act === "flipall") { Object.keys(ui.flipped).forEach((k) => { if (k.startsWith(el.dataset.ch + ":")) delete ui.flipped[k]; }); viewChapter(el.dataset.ch); return; }
   if (act === "answer") {
     const key = el.dataset.k; const i = Number(el.dataset.i);
@@ -7764,6 +7858,7 @@ document.addEventListener("click", (e) => {
     startSess("wrong", shuffleArr(keys), `只練錯題（${subjNames(subj)}）`);
     return;
   }
+  if (act === "startwarm") { const k = warmKeys(5); if (!k.length) return; startSess("warm", k, "每日 5 題暖身"); return; }
   if (act === "startdue") { const k = dueKeys(null); if (!k.length) return; startSess("due", shuffleArr(k), "今天到期的複習"); return; }
   if (act === "startcalc") {
     const subs = ["acc", "mb"].filter((k) => { const el = document.getElementById("cp-" + k); return el && el.checked; });
